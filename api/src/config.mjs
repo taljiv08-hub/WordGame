@@ -1,6 +1,9 @@
+import crypto from 'node:crypto';
+
 export function loadConfig(env = process.env) {
   return {
     port: Number(env.PORT || 3000),
+    host: env.API_HOST || '127.0.0.1',
     databaseUrl: env.DATABASE_URL || 'postgres://wordwarden:wordwarden@db:5432/wordwarden',
     aiProvider: (env.AI_PROVIDER || 'ollama').toLowerCase(),
     ollamaUrl: (env.OLLAMA_URL || 'http://ai:11434').replace(/\/+$/, ''),
@@ -8,6 +11,8 @@ export function loadConfig(env = process.env) {
     geminiApiKey: env.GEMINI_API_KEY || '',
     geminiModel: env.GEMINI_MODEL || 'gemini-2.5-flash',
     openaiApiKey: env.OPENAI_API_KEY || '',
-    openaiModel: env.OPENAI_MODEL || 'gpt-4o-mini'
+    openaiModel: env.OPENAI_MODEL || 'gpt-4o-mini',
+    playerTokenSecret: env.PLAYER_TOKEN_SECRET || crypto.randomBytes(32).toString('hex'),
+    playerTokenTtlSeconds: Math.max(300, Math.min(7 * 24 * 60 * 60, Number(env.PLAYER_TOKEN_TTL_SECONDS || 24 * 60 * 60)))
   };
 }

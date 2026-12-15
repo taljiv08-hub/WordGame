@@ -2432,7 +2432,7 @@ function pushScore(sessionPayload) {
 async function initCloud() {
   try {
     if (!window.wwCloud) { lbState = 'local'; renderPanel(); return; }
-    UID = window.wwCloud.uid();
+    UID = await window.wwCloud.uid();
     const res = await window.wwCloud.fetchLeaderboard(30);
     if (res && Array.isArray(res.rows)) {
       lbRows = res.rows;

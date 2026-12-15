@@ -6,8 +6,8 @@ const config = loadConfig();
 const db = await createDb(config.databaseUrl);
 const server = createApp({ db, config });
 
-server.listen(config.port, '0.0.0.0', () => {
-  console.log(`Wordwarden API listening on :${config.port} (AI_PROVIDER=${config.aiProvider})`);
+server.listen(config.port, config.host, () => {
+  console.log(`Wordwarden API listening on ${config.host}:${config.port} (AI_PROVIDER=${config.aiProvider})`);
 });
 
 async function shutdown() {

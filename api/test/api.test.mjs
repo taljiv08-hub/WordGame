@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { isPrivateIp } from '../src/fetchGuard.mjs';
+import { issuePlayerToken } from '../src/auth.mjs';
 
 function createMemoryDb() {
   const players = new Map();
@@ -52,7 +53,10 @@ function createMemoryDb() {
 
 async function withServer(opts, fn) {
   const db = opts.db || createMemoryDb();
-  const config = loadConfig({ AI_PROVIDER: opts.aiProvider || 'heuristic' });
+  const config = loadConfig({
+    AI_PROVIDER: opts.aiProvider || 'heuristic',
+    PLAYER_TOKEN_SECRET: 'test-player-token-secret'
+  });
   const server = createApp({
     db,
     config,
@@ -80,9 +84,13 @@ test('GET /api/health returns ok', async () => {
 
 test('POST /api/sessions saves player & updates leaderboard', async () => {
   await withServer({}, async baseUrl => {
+    const token = issuePlayerToken('player-1', 'test-player-token-secret');
     const postRes = await fetch(`${baseUrl}/api/sessions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify({
         uid: 'player-1',
         name: 'Alice',
@@ -110,7 +118,9 @@ test('POST /api/sessions saves player & updates leaderboard', async () => {
     assert.equal(body.leaderboard.length, 1);
     assert.equal(body.leaderboard[0].name, 'Alice');
 
-    const statsRes = await fetch(`${baseUrl}/api/players/player-1/stats`);
+    const statsRes = await fetch(`${baseUrl}/api/players/player-1/stats`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
     assert.equal(statsRes.status, 200);
     const stats = await statsRes.json();
     assert.equal(stats.player.xp, 1200);
@@ -120,10 +130,123 @@ test('POST /api/sessions saves player & updates leaderboard', async () => {
 
 test('POST /api/sessions rejects missing uid', async () => {
   await withServer({}, async baseUrl => {
+    const token = issuePlayerToken('player-1', 'test-player-token-secret');
     const res = await fetch(`${baseUrl}/api/sessions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
       body: JSON.stringify({ name: 'NoUid', xp: 100 })
+    });
+
+    assert.equal(res.status, 400);
+  });
+});
+
+test('POST /api/sessions requires a token for the submitted uid', async () => {
+  await withServer({}, async baseUrl => {
+    const body = JSON.stringify({
+      uid: 'player-1',
+      name: 'Alice',
+      xp: 100
+    });
+
+    test('GET /api/players/:uid/stats requires the matching player token', async () => {
+      await withServer({}, async baseUrl => {
+        const unauthorized = await fetch(`${baseUrl}/api/players/player-1/stats`);
+        assert.equal(unauthorized.status, 401);
+
+        const wrongToken = await fetch(`${baseUrl}/api/players/player-1/stats`, {
+          headers: {
+            Authorization: `Bearer ${issuePlayerToken('other-player', 'test-player-token-secret')}`
+          }
+        });
+        assert.equal(wrongToken.status, 401);
+      });
+    });
+    const missingToken = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body
+    });
+    assert.equal(missingToken.status, 401);
+
+    const wrongToken = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${issuePlayerToken('other-player', 'test-player-token-secret')}`
+      },
+      body
+    });
+    assert.equal(wrongToken.status, 401);
+  });
+});
+
+test('POST /api/player-token issues a uid-bound token', async () => {
+  await withServer({}, async baseUrl => {
+    const tokenRes = await fetch(`${baseUrl}/api/player-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    assert.equal(tokenRes.status, 201);
+    const identity = await tokenRes.json();
+    assert.equal(typeof identity.uid, 'string');
+    assert.match(identity.uid, /^[0-9a-f-]{36}$/);
+    assert.equal(typeof identity.token, 'string');
+    assert.ok(identity.expiresIn > 0);
+
+    const submitted = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${identity.token}`
+      },
+      body: JSON.stringify({ uid: identity.uid, name: 'Alice', xp: 100 })
+    });
+    assert.equal(submitted.status, 201);
+  });
+});
+
+test('POST /api/player-token ignores caller-selected uid', async () => {
+  await withServer({}, async baseUrl => {
+    const tokenRes = await fetch(`${baseUrl}/api/player-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: 'victim-player' })
+    });
+    assert.equal(tokenRes.status, 201);
+    const identity = await tokenRes.json();
+    assert.notEqual(identity.uid, 'victim-player');
+
+    const victimSubmission = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${identity.token}`
+      },
+      body: JSON.stringify({ uid: 'victim-player', name: 'Attacker', xp: 999999 })
+    });
+    assert.equal(victimSubmission.status, 401);
+  });
+});
+
+test('POST /api/sessions rejects malformed numeric telemetry', async () => {
+  await withServer({}, async baseUrl => {
+    const token = issuePlayerToken('player-1', 'test-player-token-secret');
+    const res = await fetch(`${baseUrl}/api/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        uid: 'player-1',
+        name: 'Alice',
+        xp: 'not-a-number',
+        session: { accuracy: Infinity }
+      })
     });
     assert.equal(res.status, 400);
   });
@@ -180,6 +303,10 @@ test('isPrivateIp and /api/fetch-url block SSRF targets', async () => {
   assert.equal(isPrivateIp('127.0.0.1'), true);
   assert.equal(isPrivateIp('169.254.169.254'), true);
   assert.equal(isPrivateIp('10.0.0.5'), true);
+  assert.equal(isPrivateIp('fec0::1'), true);
+  assert.equal(isPrivateIp('64:ff9b::7f00:1'), true);
+  assert.equal(isPrivateIp('2001:db8::1'), true);
+  assert.equal(isPrivateIp('2606:4700:4700::1111'), false);
   assert.equal(isPrivateIp('93.184.216.34'), false);
 
   await withServer({}, async baseUrl => {

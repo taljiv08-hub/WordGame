@@ -5,6 +5,17 @@ const path = require('path');
 
 const SAVE = () => path.join(app.getPath('userData'), 'wordwarden-save.json');
 const BACKUP = () => SAVE() + '.bak';
+const API_BASE = (() => {
+  const raw = process.env.WORDWARDEN_API_URL || 'http://127.0.0.1:8080/api';
+  try {
+    const url = new URL(raw);
+    if (!/^https?:$/.test(url.protocol)) throw new Error('Unsupported API protocol');
+    return url.href.replace(/\/+$/, '');
+  } catch {
+    console.error('Invalid WORDWARDEN_API_URL; using the default local API');
+    return 'http://127.0.0.1:8080/api';
+  }
+})();
 
 function readSave() {
   for (const f of [SAVE(), BACKUP()]) {
@@ -29,18 +40,18 @@ ipcMain.on('ww-path', e => { e.returnValue = SAVE(); });
 const DOCSF = () => path.join(app.getPath('userData'), 'wordwarden-files.json');
 ipcMain.handle('ww-fetch', async (e, raw) => {
   try {
-    const u = new URL(String(raw)); if (!/^https?:$/.test(u.protocol)) return { error: 'Only http and https links work.' };
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
-    const res = await fetch(u.href, { signal: ctl.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Wordwarden)', 'Accept': 'text/html,text/plain;q=0.9,*/*;q=0.5' } });
-    clearTimeout(t);
-    if (!res.ok) return { error: 'The site answered with status ' + res.status + '.' };
-    const type = res.headers.get('content-type') || '';
-    if (!/html|text|xml/i.test(type)) return { error: 'That link is not a web page or text file (' + (type.split(';')[0] || 'unknown type') + ').' };
-    const buf = Buffer.from(await res.arrayBuffer()); if (buf.length > 6e6) return { error: 'That page is too large.' };
-    const cs = (type.match(/charset=([\w-]+)/i) || [])[1] || 'utf-8'; let text; try { text = new TextDecoder(cs).decode(buf); } catch (err) { text = buf.toString('utf8'); }
-    return { text, type, url: res.url || u.href };
+    const res = await fetch(API_BASE + '/fetch-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: raw }),
+      signal: AbortSignal.timeout(22000)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { error: data.error || 'Could not fetch that address.' };
+    return { text: data.text, type: data.type || '', url: data.url || raw };
   } catch (err) { return { error: err && err.name === 'AbortError' ? 'The site took too long to answer.' : 'Could not reach that address. Check the link and your connection.' }; }
 });
+ipcMain.on('ww-api-base', e => { e.returnValue = API_BASE; });
 ipcMain.on('ww-load-docs', e => { try { const t = fs.readFileSync(DOCSF(), 'utf8'); JSON.parse(t); e.returnValue = t; } catch (err) { e.returnValue = null; } });
 ipcMain.on('ww-save-docs', (e, text) => { try { if (typeof text === 'string' && text.length < 4e7) { JSON.parse(text); const tmp = DOCSF() + '.tmp'; fs.writeFileSync(tmp, text); fs.renameSync(tmp, DOCSF()); } } catch (err) { console.error('docs save failed', err); } });
 

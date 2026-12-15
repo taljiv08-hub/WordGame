@@ -1,69 +1,243 @@
 # Wordwarden
 
-A typing defense & course-study game (Cisco IOS, Linux, SQL, Git, Python, Cybersecurity, Networking, Electrical Engineering) that runs **on every computer via Docker + Web**, with an optional **Electron desktop** wrapper.
+Wordwarden is a typing-defense and course-study game. Type the words or commands shown on incoming enemies before they reach your keep. It includes five game modes, study decks for Cisco IOS, Linux, SQL, Git, Python, cybersecurity, networking, and electrical engineering, unlockable perks, achievements, a lexicon, and optional AI session coaching.
 
----
+The project runs in a modern browser through Docker or as an optional Electron desktop application.
 
-## Container Architecture
+## How to play
+
+1. Open the game at <http://localhost:8080> after starting the Docker stack.
+2. Enter a callsign.
+3. Choose:
+   - **Mode:** Waves, Timed, Sprint, Study, or Zen.
+   - **Deck:** Common words or a course topic.
+   - **Difficulty:** Beginner through Arcane.
+   - **Challenge modifiers:** Optional difficulty modifiers.
+4. Select **Defend the keep** or press **Enter**.
+5. Type the text displayed on each enemy. Correct text destroys it; missed enemies damage your keep or break your combo depending on the mode.
+6. Use the controls shown below:
+
+| Control | Action |
+| --- | --- |
+| Type normally | Attack the selected enemy |
+| `Tab` | Release or change the active target |
+| `Esc` | Pause or resume |
+| `Enter` | Activate Nova or start again from results |
+| Arrow keys | Use unlocked abilities |
+| `R` | Restart from the pause menu |
+| `E` | End the run and bank earned XP |
+| `Q` | Quit without banking the run |
+
+### Game modes
+
+- **Waves:** Defend against successive enemy waves. Every fifth wave includes a boss.
+- **Timed:** Defeat as many enemies as possible before the timer ends.
+- **Sprint:** Defeat a fixed number of enemies as quickly as possible.
+- **Study:** Practice commands, formulas, and terms from the selected course deck.
+- **Zen:** A no-pressure mode with no hearts or clock.
+
+At the end of a run, review your WPM, accuracy, XP, trouble keys, and study items. Select **Summarize session** to receive optional AI feedback.
+
+## Run the game
+
+### 1. Install the required software
+
+Install these once:
+
+- [Git](https://git-scm.com/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows or macOS, or Docker Engine with Docker Compose on Linux
+- A modern browser
+
+Start Docker Desktop or the Docker service before continuing.
+
+### 2. Download the project
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/taljiv08-hub/WordGame.git
+cd WordGame
+```
+
+If you already downloaded the project, open its folder in a terminal instead.
+
+### 3. Create the local configuration
+
+Copy `.env.example` to `.env`:
+
+**macOS or Linux:**
+
+```bash
+cp .env.example .env
+```
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and replace the empty `PLAYER_TOKEN_SECRET=` line with a random 64-character value. On macOS or Linux, you can generate one with:
+
+```bash
+openssl rand -hex 32
+```
+
+You can leave the other values unchanged for local play.
+
+### 4. Start the game
+
+```bash
+docker compose up --build
+```
+
+Wait until Docker shows that `web`, `api`, and `db` are running. Then open <http://localhost:8080>.
+
+To stop the game, press `Ctrl+C` in the terminal, then run:
+
+```bash
+docker compose down
+```
+
+### Start it again later
+
+After the first setup, run these commands from the project folder:
+
+```bash
+docker compose up -d
+```
+
+Then open <http://localhost:8080>.
+
+To stop it:
+
+```bash
+docker compose down
+```
+
+> **Reset all saved game data:** `docker compose down --volumes`
+
+### Default network behavior
+
+The web service binds to `127.0.0.1` by default, so it is available only on the computer running Docker. This is intentional for a safe local deployment.
+
+To expose it on another interface, set `WEB_BIND_ADDRESS=0.0.0.0`, but only behind a trusted HTTPS reverse proxy. Never expose the HTTP service directly to the public internet.
+
+## Container architecture
 
 ```mermaid
 flowchart LR
-  User["Player Browser (Any OS)"] -->|"HTTP :8080 -> :80"| Web["web (Nginx)\nServes static game UI\n& proxies /api/*"]
-  Web -->|"/api/* reverse proxy"| Api["api (Node.js 22)\nLeaderboard, sessions,\nURL proxy, AI router"]
-  Api -->|"TCP :5432"| Db[("db (PostgreSQL 16)\nPlayers, sessions,\nkey errors, weak cmds")]
+  User["Player Browser"] -->|"HTTP on localhost"| Web["web: Nginx\nStatic game + /api proxy"]
+  Web -->|"/api/*"| Api["api: Node.js\nSessions, leaderboard,\nURL proxy, AI router"]
+  Api -->|"PostgreSQL protocol"| Db[("db: PostgreSQL\nPlayers and sessions")]
   Db --- Vol[("pg_data volume")]
-  Api -->|"HTTP :11434 (or HTTPS)"| Ai["ai (Ollama / Cloud LLM)\nOn-demand session\nsummary & coaching"]
+  Api -->|"HTTP or HTTPS"| Ai["ai: Ollama or cloud LLM\nOptional session coaching"]
 ```
 
-### Container Roles
-| Service | Image / Base | Role |
-| :--- | :--- | :--- |
-| **`web`** | `nginx:1.27-alpine` | Serves the modular web game (`src/`) and reverse-proxies `/api/*` to `api:3000`. |
-| **`api`** | `node:22-alpine` | REST API for leaderboard, session telemetry, SSRF-safe Study URL fetching, and AI coaching. |
-| **`db`** | `postgres:16-alpine` | Persistent PostgreSQL database initialized via `db/init.sql` (`players`, `sessions`). |
-| **`ai`** | `ollama/ollama` *(optional profile)* | Local LLM container for 100% offline AI session summaries. Can also use Gemini or OpenAI via `.env`. |
+| Service | Image | Responsibility |
+| --- | --- | --- |
+| `web` | `nginx:1.27.5-alpine` | Serves static files and proxies `/api/*` to the API. |
+| `api` | `node:22.14-alpine` | Validates requests, signs anonymous identities, serves the leaderboard, stores sessions, fetches Study URLs, and routes AI requests. |
+| `db` | `postgres:16.10-alpine` | Persists players and session telemetry in a named volume. |
+| `ai` | `ollama/ollama:0.13.5` | Optional local LLM, enabled with the `ollama` Compose profile. |
 
----
+## AI coach
 
-## Quick Start (Docker Compose)
+The coach is optional and runs only when you select **Summarize session**.
 
-1. Copy the environment template:
-   ```bash
-   cp .env.example .env
-   ```
-2. Start the web app, API, and PostgreSQL database:
-   ```bash
-   docker compose up --build
-   ```
-3. Open **http://localhost:8080** in any browser on Windows, macOS, or Linux.
-
-### Enabling the AI Coach
-* **Option A — Local Ollama container (free & offline):**
-  ```bash
-  docker compose --profile ollama up --build -d
-  docker compose exec ai ollama pull llama3.2:3b
-  ```
-* **Option B — Cloud LLM (Gemini or OpenAI):**
-  Set `AI_PROVIDER=gemini` (and `GEMINI_API_KEY=...`) or `AI_PROVIDER=openai` (and `OPENAI_API_KEY=...`) in `.env`, then restart `api`.
-* If no LLM is running, the backend automatically uses the built-in heuristic coach so the "Summarize session" button always works.
-
----
-
-## Development & Tests
+### Local Ollama
 
 ```bash
-npm run lint   # Syntax check all JS/MJS files
-npm test       # Run API unit & integration tests (node:test)
+docker compose --profile ollama up --build -d
+docker compose exec ai ollama pull llama3.2:3b
 ```
 
----
+The default model is `llama3.2:3b`. Ollama runs inside the private backend network and does not require a cloud API key.
 
-## Optional: Desktop App (`.exe` / `.dmg` / `.AppImage`)
+### Gemini or OpenAI
 
-The Electron shell (`src/main.js`, `src/preload.js`) is still supported for offline desktop builds:
+Set one of these configurations in `.env`:
+
+```env
+AI_PROVIDER=gemini
+GEMINI_API_KEY=your-key
+```
+
+or:
+
+```env
+AI_PROVIDER=openai
+OPENAI_API_KEY=your-key
+```
+
+Restart the API afterward:
+
+```bash
+docker compose restart api
+```
+
+If the selected provider is unavailable or not configured, Wordwarden uses the built-in heuristic coach. The fallback analyzes WPM, accuracy, missed keys, key confusions, and weak study items without contacting an external service.
+
+## Desktop application
+
+The desktop wrapper provides local gameplay and save storage. It expects the API at `http://127.0.0.1:8080/api` by default.
+
 ```bash
 npm install
-npm start          # Run desktop window locally
-npm run dist:win   # Build Windows installer & portable .exe
+npm start
 ```
-Or trigger `.github/workflows/build.yml` in GitHub Actions to build Windows, macOS, and Linux installers.
+
+To use a different HTTP(S) API:
+
+```bash
+WORDWARDEN_API_URL=https://your-api.example/api npm start
+```
+
+Build installers:
+
+```bash
+npm run dist:win
+npm run dist:mac
+npm run dist:linux
+```
+
+The desktop executable is not a standalone cloud-enabled application. Leaderboard access, session persistence, AI summaries, and Study URL fetching require the API. Local gameplay and save data continue to work without the API.
+
+## Security and privacy
+
+- Each browser or desktop installation receives a server-generated opaque UUID and a short-lived, server-signed bearer token.
+- Session submissions and private player statistics require a matching token. Caller-selected IDs are ignored.
+- The leaderboard is public, but it is not an authenticated competitive ranking. A determined user can still fabricate gameplay results; production rankings require accounts and server-authoritative gameplay.
+- API requests are rate-limited, request bodies are size-limited, and session fields are validated.
+- Study URL fetching blocks local/internal targets, validates every DNS answer and redirect hop, pins connections to validated addresses, limits response size, and applies a timeout.
+- The API stores player names, XP, level, performance totals, session mode/deck/difficulty, WPM, accuracy, missed keys, key confusions, weak study items, and timestamps.
+- The browser stores its identity and local game save in browser storage. The desktop app stores its save in the Electron user-data directory.
+- AI summaries send session metrics and study items to the selected provider. Local Ollama keeps this traffic inside the Docker network; Gemini or OpenAI sends it to the selected cloud provider.
+- Study URL fetching sends the requested URL to the API and retrieves the resulting page on the user's behalf.
+- `.env` contains local configuration and must never be committed. API keys and `PLAYER_TOKEN_SECRET` must remain private.
+- The default Compose deployment is HTTP-only and local-only. Public deployments require HTTPS termination, a trusted reverse proxy, and secure secret management.
+- Direct API execution binds to `127.0.0.1` by default. Compose explicitly sets the internal API bind address to `0.0.0.0` so Nginx can reach it; port 3000 is not published to the host.
+
+## Development and tests
+
+```bash
+npm run lint
+npm test
+docker compose config -q
+docker compose up --build -d
+curl -fsS http://localhost:8080/api/health
+docker compose down
+```
+
+The CI workflow runs linting, API tests, container builds, a live health check, and a database-backed session test.
+
+## Project files
+
+- `compose.yaml` — container orchestration and networks.
+- `web.Dockerfile` / `nginx/default.conf` — browser frontend.
+- `api/src/` — API, authentication, database, AI, and SSRF protections.
+- `db/init.sql` — PostgreSQL schema.
+- `src/js/game.js` — game logic and UI behavior.
+- `src/js/cloud.js` — browser/API integration.
+- `src/main.js` / `src/preload.js` — optional Electron wrapper.
+- `.github/workflows/` — CI and desktop build automation.

@@ -91,13 +91,23 @@ function parseAiJson(rawText, fallbackSession) {
   return heuristicCoach(fallbackSession);
 }
 
+async function fetchWithTimeout(fetchFn, url, options, timeoutMs = 30_000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchFn(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function generateSessionSummary(session, config, fetchFn = fetch) {
   const provider = config.aiProvider;
   const prompt = buildCoachPrompt(session);
 
   try {
     if (provider === 'ollama') {
-      const res = await fetchFn(`${config.ollamaUrl}/api/generate`, {
+      const res = await fetchWithTimeout(fetchFn, `${config.ollamaUrl}/api/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: config.ollamaModel, prompt, stream: false, format: 'json' })
@@ -109,7 +119,7 @@ export async function generateSessionSummary(session, config, fetchFn = fetch) {
 
     if (provider === 'gemini' && config.geminiApiKey) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.geminiModel)}:generateContent?key=${encodeURIComponent(config.geminiApiKey)}`;
-      const res = await fetchFn(url, {
+      const res = await fetchWithTimeout(fetchFn, url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -124,7 +134,7 @@ export async function generateSessionSummary(session, config, fetchFn = fetch) {
     }
 
     if (provider === 'openai' && config.openaiApiKey) {
-      const res = await fetchFn('https://api.openai.com/v1/chat/completions', {
+      const res = await fetchWithTimeout(fetchFn, 'https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
