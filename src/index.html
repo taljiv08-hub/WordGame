@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:*">
+<title>Wordwarden</title>
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+<div id="app">
+  <section id="menu" class="screen">
+    <div class="wrap">
+      <header class="mast">
+        <div>
+          <h1 class="mark" aria-label="Wordwarden"><span id="markText"></span><i class="caret"></i></h1>
+          <p class="tag">Type the names of the things marching on your keep.</p>
+          <p class="tip" id="tip"></p>
+        </div>
+        <div class="mast-r"><button class="soundbtn" id="sessBtn" type="button">session</button><button class="soundbtn" id="forgeBtn" type="button">forge</button><button class="soundbtn" id="bookBtn" type="button">lexicon</button><button class="soundbtn" id="muteBtn" type="button"></button></div>
+      </header>
+
+      <div class="cols">
+        <div class="col">
+          <div class="pilot">
+            <div class="pilot-top">
+              <div class="lvlbadge"><div><small>LVL</small><b id="pLvl">1</b></div></div>
+              <div class="pilot-name">
+                <input id="callsign" type="text" maxlength="16" placeholder="Choose a callsign" autocomplete="off" spellcheck="false" aria-label="Callsign">
+                <p class="rank" id="pRank"></p>
+              </div>
+            </div>
+            <div class="bar"><i id="pBar"></i></div>
+            <div class="xpline"><span id="pXp"></span><span id="pNext"></span></div>
+            <div class="mini" id="pMini"></div>
+          </div>
+
+          <div class="lbl">Mode</div>
+          <div class="seg" id="modeSeg" role="group" aria-label="Mode"></div>
+          <div class="seg sub" id="optSeg" role="group" aria-label="Mode option"></div>
+          <p class="hint" id="modeHint"></p>
+
+          <div class="lbl" id="catLbl">Mobs</div>
+          <div class="seg" id="catSeg" role="group" aria-label="Mob category"></div>
+          <p class="hint" id="catHint"></p>
+          <div class="lbl" id="topLbl" hidden>Topics</div>
+          <div class="seg" id="topSeg" role="group" aria-label="Study topics" hidden></div>
+          <p class="hint" id="topHint" hidden></p>
+          <div class="lbl" id="baseLbl" hidden>Words</div>
+          <div class="seg" id="baseSeg" role="group" aria-label="Which entries" hidden></div>
+          <p class="hint" id="baseHint" hidden></p>
+
+          <div class="lbl">Characters</div>
+          <div class="seg" id="charSeg" role="group" aria-label="Characters in words"></div>
+          <p class="hint" id="charHint"></p>
+
+          <div class="lbl">Difficulty</div>
+          <div class="seg" id="diffSeg" role="group" aria-label="Difficulty"></div>
+          <p class="hint" id="diffHint"></p>
+
+          <div class="lbl">Challenge</div>
+          <div class="seg" id="mutSeg" role="group" aria-label="Challenge modifiers"></div>
+          <p class="hint" id="mutHint"></p>
+
+          <div class="lbl">Options</div>
+          <div class="seg opts" id="optSeg2" role="group" aria-label="Options"></div>
+          <div class="seg opts" id="keepSeg" role="group" aria-label="Crystal colour"></div>
+          <div class="seg opts" id="themeSeg" role="group" aria-label="Colour theme"></div>
+
+          <div class="lbl">Save data</div>
+          <div class="seg opts" id="saveSeg" role="group" aria-label="Save data"></div>
+          <div class="sv" id="svBox" hidden>
+            <textarea id="svText" spellcheck="false" autocomplete="off" aria-label="Save code"></textarea>
+            <div class="row"><button class="soundbtn" id="svCopy" type="button">copy</button><button class="soundbtn" id="svLoad" type="button">load this code</button></div>
+            <p class="msg" id="svMsg"></p>
+          </div>
+
+          <p class="hint sum" id="sumLine"></p>
+          <button class="play" id="play" type="button">Defend the keep <kbd>enter</kbd></button>
+          <p class="keys"><b>tab</b> release target · <b>esc</b> pause · <b>enter</b> nova · <b>← → ↑ ↓</b> abilities. Abilities unlock as you level and can be tapped too.</p>
+        </div>
+
+        <div class="col">
+          <div class="tabs" role="tablist" id="tabs">
+            <button role="tab" data-tab="ladder" aria-selected="true">Ladder</button>
+            <button role="tab" data-tab="quests" aria-selected="false">Quests</button>
+            <button role="tab" data-tab="records" aria-selected="false">Records</button>
+            <button role="tab" data-tab="feats" aria-selected="false">Feats</button>
+            <button role="tab" data-tab="unlocks" aria-selected="false">Unlocks</button>
+          </div>
+          <div class="panel" id="panel" role="tabpanel"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="book" class="screen" hidden>
+    <div class="wrap">
+      <header class="mast">
+        <div>
+          <h1 class="mark">lexicon</h1>
+          <p class="tag" id="bookTag"></p>
+        </div>
+        <button class="soundbtn" id="bookBack" type="button">menu <kbd>esc</kbd></button>
+      </header>
+      <div class="bar book-bar"><i id="bookBar"></i></div>
+      <div class="bookctl">
+        <input id="bookSearch" type="search" placeholder="Search words and meanings you have discovered" autocomplete="off" spellcheck="false" aria-label="Search the lexicon">
+        <div class="seg" id="bookCat" role="group" aria-label="Word group"></div>
+        <div class="seg" id="bookState" role="group" aria-label="Discovery status"></div>
+        <div class="seg" id="bookSort" role="group" aria-label="Sort order"></div>
+      </div>
+      <div class="entries" id="entries"></div>
+    </div>
+  </section>
+
+  <section id="forge" class="screen" hidden>
+    <div class="wrap">
+      <header class="mast">
+        <div>
+          <h1 class="mark">forge</h1>
+          <p class="tag" id="forgeTag"></p>
+        </div>
+        <div class="mast-r"><button class="soundbtn" id="forgeReset" type="button">reset perks</button><button class="soundbtn" id="forgeBack" type="button">menu <kbd>esc</kbd></button></div>
+      </header>
+      <div class="entries perks" id="perks"></div>
+    </div>
+  </section>
+
+  <section id="session" class="screen" hidden>
+    <div class="wrap" id="sessRoot"></div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <div class="hud">
+      <div class="hearts" id="hearts" aria-label="Hearts"></div>
+      <div class="hud-mid" id="hudMid"></div>
+      <div class="hud-stats">
+        <span>wpm <b id="hWpm">0</b></span>
+        <span>acc <b id="hAcc">100</b></span>
+        <span>xp <b id="hXp">0</b></span>
+        <span>◆ <b id="hGly">0</b></span>
+      </div>
+    </div>
+    <div class="xpbar"><i id="xpFill"></i></div>
+    <div class="abilbar" id="abilbar"></div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <input id="kb" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Typing input">
+
+      <div class="overlay" id="pause" hidden>
+        <div class="card">
+          <p class="eyebrow">Paused</p>
+          <h2>Take a breath.</h2>
+          <p class="note">End run banks the XP you earned so far. Quit leaves without it.</p>
+          <div class="btnrow">
+            <button class="play" id="pResume" type="button">Resume <kbd>esc</kbd></button>
+            <button class="ghost" id="pRestart" type="button">Restart <kbd>r</kbd></button>
+            <button class="ghost" id="pEnd" type="button">End run <kbd>e</kbd></button>
+            <button class="ghost" id="pQuit" type="button">Quit <kbd>q</kbd></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="results" hidden>
+        <div class="card">
+          <p class="eyebrow" id="rMode"></p>
+          <h2 id="rTitle"></h2>
+          <div class="rgrid" id="rGrid"></div>
+          <canvas id="rGraph" aria-label="Speed over time"></canvas>
+          <div class="rxp">
+            <div class="rxp-top"><b id="rLvl"></b><span id="rXp"></span></div>
+            <div class="bar"><i id="rBar"></i></div>
+          </div>
+          <p class="note" id="rGly"></p>
+          <ul id="rUnlocks"></ul>
+          <div id="rWords"></div>
+          <p class="note" id="rTrouble"></p>
+          <div class="ai-box" id="rAiBox">
+            <div class="ai-head">
+              <p class="eyebrow">AI Coach</p>
+              <button class="ghost" id="rAiBtn" type="button">Summarize session</button>
+            </div>
+            <div class="ai-out" id="rAiOut" hidden></div>
+          </div>
+          <div class="btnrow">
+            <button class="play" id="rAgain" type="button">Again <kbd>enter</kbd></button>
+            <button class="ghost" id="rBook" type="button">Lexicon</button>
+            <button class="ghost" id="rMenu" type="button">Menu <kbd>esc</kbd></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="js/cloud.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
