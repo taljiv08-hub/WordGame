@@ -125,14 +125,7 @@ To expose it on another interface, set `WEB_BIND_ADDRESS=0.0.0.0`, but only behi
 
 ## Container architecture
 
-```mermaid
-flowchart LR
-  User["Player Browser"] -->|"HTTP on localhost"| Web["web: Nginx\nStatic game + /api proxy"]
-  Web -->|"/api/*"| Api["api: Node.js\nSessions, leaderboard,\nURL proxy, AI router"]
-  Api -->|"PostgreSQL protocol"| Db[("db: PostgreSQL\nPlayers and sessions")]
-  Db --- Vol[("pg_data volume")]
-  Api -->|"HTTP or HTTPS"| Ai["ai: Ollama or cloud LLM\nOptional session coaching"]
-```
+> The detailed architecture, API I/O, and workflow diagram is maintained separately as a PDF (not tracked in Git).
 
 | Service | Image | Responsibility |
 | --- | --- | --- |
