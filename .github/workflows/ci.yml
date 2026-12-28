@@ -21,7 +21,7 @@ jobs:
     needs: test-and-lint
     steps:
       - uses: actions/checkout@v4
-      - run: cp .env.example .env && docker compose config -q
+      - run: cp .env.example .env && sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password-not-for-production/' .env && sed -i 's/^PLAYER_TOKEN_SECRET=.*/PLAYER_TOKEN_SECRET=ci-only-secret-that-must-not-be-used-outside-ci/' .env && docker compose config -q
       - run: docker compose up --build -d
       - name: Wait for services
         run: |

@@ -47,6 +47,12 @@ function createMemoryDb() {
         player,
         recentSessions: sessions.filter(s => s.playerId === uid).slice(-10).reverse()
       };
+    },
+    async deletePlayer(uid) {
+      players.delete(uid);
+      for (let i = sessions.length - 1; i >= 0; i--) {
+        if (sessions[i].playerId === uid) sessions.splice(i, 1);
+      }
     }
   };
 }
@@ -163,6 +169,37 @@ test('POST /api/sessions requires a token for the submitted uid', async () => {
           }
         });
         assert.equal(wrongToken.status, 401);
+      });
+    });
+
+    test('DELETE /api/players/:uid requires the matching token and removes data', async () => {
+      await withServer({}, async baseUrl => {
+        const uid = 'delete-player';
+        const token = issuePlayerToken(uid, 'test-player-token-secret');
+        await fetch(`${baseUrl}/api/sessions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ uid, name: 'Delete Me', xp: 100 })
+        });
+
+        const unauthorized = await fetch(`${baseUrl}/api/players/${uid}`, {
+          method: 'DELETE'
+        });
+        assert.equal(unauthorized.status, 401);
+
+        const deleted = await fetch(`${baseUrl}/api/players/${uid}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        assert.equal(deleted.status, 204);
+
+        const stats = await fetch(`${baseUrl}/api/players/${uid}/stats`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        assert.equal(stats.status, 404);
       });
     });
     const missingToken = await fetch(`${baseUrl}/api/sessions`, {

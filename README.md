@@ -4,6 +4,8 @@ Wordwarden is a typing-defense and course-study game. Type the words or commands
 
 The project runs in a modern browser through Docker or as an optional Electron desktop application.
 
+![Wordwarden main menu](docs/screenshots/wordwarden-home.png)
+
 ## How to play
 
 1. Open the game at <http://localhost:8080> after starting the Docker stack.
@@ -83,7 +85,15 @@ Open `.env` and replace the empty `PLAYER_TOKEN_SECRET=` line with a random 64-c
 openssl rand -hex 32
 ```
 
+On Windows PowerShell, generate a 64-character value with:
+
+```powershell
+-join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Minimum 0 -Maximum 16) })
+```
+
 You can leave the other values unchanged for local play.
+
+Set `POSTGRES_PASSWORD=` to a unique local database password as well. The Compose configuration does not provide a fallback database password.
 
 ### 4. Start the game
 
@@ -115,7 +125,16 @@ To stop it:
 docker compose down
 ```
 
-> **Reset all saved game data:** `docker compose down --volumes`
+### Common Docker commands
+
+| Task | Command |
+| --- | --- |
+| Start with rebuilt containers | `docker compose up --build -d` |
+| Start already-built containers | `docker compose up -d` |
+| Stop containers and keep saved data | `docker compose down` |
+| Stop containers and delete saved game data | `docker compose down --volumes` |
+| View running containers | `docker compose ps` |
+| View logs | `docker compose logs -f` |
 
 ### Default network behavior
 
@@ -125,7 +144,9 @@ To expose it on another interface, set `WEB_BIND_ADDRESS=0.0.0.0`, but only behi
 
 ## Container architecture
 
-> The detailed architecture, API I/O, and workflow diagram is maintained separately as a PDF (not tracked in Git).
+The tracked Mermaid diagram and request-flow summary are maintained in [docs/architecture.md](docs/architecture.md).
+
+See [docs/course-submission.md](docs/course-submission.md) for a concise course-project summary and known limitations.
 
 | Service | Image | Responsibility |
 | --- | --- | --- |
@@ -186,6 +207,8 @@ To use a different HTTP(S) API:
 WORDWARDEN_API_URL=https://your-api.example/api npm start
 ```
 
+The packaged desktop page allows HTTP and HTTPS API connections, but the target must be reachable and HTTPS is strongly preferred.
+
 Build installers:
 
 ```bash
@@ -208,6 +231,8 @@ The desktop executable is not a standalone cloud-enabled application. Leaderboar
 - AI summaries send session metrics and study items to the selected provider. Local Ollama keeps this traffic inside the Docker network; Gemini or OpenAI sends it to the selected cloud provider.
 - Study URL fetching sends the requested URL to the API and retrieves the resulting page on the user's behalf.
 - `.env` contains local configuration and must never be committed. API keys and `PLAYER_TOKEN_SECRET` must remain private.
+- Player/session data can be exported through the token-authorized player stats endpoint (`GET /api/players/<uid>/stats`) and removed through `DELETE /api/players/<uid>`. Remove the Docker volume with `docker compose down --volumes` to delete all locally stored database records.
+- This project does not define an automated public-retention period. Public deployments must choose and document a retention period, deletion/export process, and cloud-provider data handling policy.
 - The default Compose deployment is HTTP-only and local-only. Public deployments require HTTPS termination, a trusted reverse proxy, and secure secret management.
 - Direct API execution binds to `127.0.0.1` by default. Compose explicitly sets the internal API bind address to `0.0.0.0` so Nginx can reach it; port 3000 is not published to the host.
 
@@ -234,3 +259,6 @@ The CI workflow runs linting, API tests, container builds, a live health check, 
 - `src/js/cloud.js` — browser/API integration.
 - `src/main.js` / `src/preload.js` — optional Electron wrapper.
 - `.github/workflows/` — CI and desktop build automation.
+- `docs/architecture.md` — tracked architecture diagram and request flow.
+- `docs/course-submission.md` — course-submission overview and limitations.
+- `docs/screenshots/wordwarden-home.png` — main-menu screenshot.

@@ -4,7 +4,7 @@
   "version": "1.11.0",
   "description": "A typing defense and study game with optional cloud persistence and AI coaching.",
   "main": "src/main.js",
-  "author": "Wordwarden Contributors <wordwarden@example.invalid>",
+  "author": "Tal Jivlik <tal.jiv.08@gmail.com>",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
@@ -46,7 +46,7 @@
       "icon": "build/icon.png"
     },
     "linux": {
-      "maintainer": "Wordwarden Contributors <wordwarden@example.invalid>",
+      "maintainer": "Tal Jivlik <tal.jiv.08@gmail.com>",
       "target": [
         "AppImage",
         "deb"

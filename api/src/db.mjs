@@ -101,6 +101,9 @@ export async function createDb(databaseUrl) {
       );
       return { player: playerRows[0] || null, recentSessions: sessions };
     },
+    async deletePlayer(uid) {
+      await pool.query('DELETE FROM players WHERE id = $1', [uid]);
+    },
     async close() {
       await pool.end();
     }

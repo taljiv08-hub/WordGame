@@ -9,6 +9,17 @@ const rateLimits = new Map();
 
 function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
+  if (status === 204) {
+    res.writeHead(204, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store',
+      ...extraHeaders
+    });
+    res.end();
+    return;
+  }
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
@@ -216,6 +227,19 @@ export function createApp({ db, config, fetchFn = fetch, lookupFn }) {
         const stats = await db.getPlayerStats(uid);
         if (!stats.player) return sendJson(res, 404, { error: 'Player not found.' });
         return sendJson(res, 200, stats);
+      }
+
+      const deleteMatch = path.match(/^\/api\/players\/([^/]+)$/);
+      if (req.method === 'DELETE' && deleteMatch) {
+        const uid = decodeURIComponent(deleteMatch[1]);
+        const authorization = req.headers.authorization || '';
+        const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+        const tokenUid = verifyPlayerToken(token, config.playerTokenSecret);
+        if (!tokenUid || tokenUid !== uid) {
+          return sendJson(res, 401, { error: 'A valid player token is required.' }, corsHeaders);
+        }
+        await db.deletePlayer(uid);
+        return sendJson(res, 204, {}, corsHeaders);
       }
 
       if (req.method === 'POST' && path === '/api/ai/summary') {

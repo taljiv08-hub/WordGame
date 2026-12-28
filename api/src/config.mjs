@@ -1,6 +1,8 @@
-import crypto from 'node:crypto';
-
 export function loadConfig(env = process.env) {
+  const playerTokenSecret = String(env.PLAYER_TOKEN_SECRET || '').trim();
+  if (!playerTokenSecret) {
+    throw new Error('PLAYER_TOKEN_SECRET is required. Copy .env.example to .env and set a long random value.');
+  }
   return {
     port: Number(env.PORT || 3000),
     host: env.API_HOST || '127.0.0.1',
@@ -12,7 +14,7 @@ export function loadConfig(env = process.env) {
     geminiModel: env.GEMINI_MODEL || 'gemini-2.5-flash',
     openaiApiKey: env.OPENAI_API_KEY || '',
     openaiModel: env.OPENAI_MODEL || 'gpt-4o-mini',
-    playerTokenSecret: env.PLAYER_TOKEN_SECRET || crypto.randomBytes(32).toString('hex'),
+    playerTokenSecret,
     playerTokenTtlSeconds: Math.max(300, Math.min(7 * 24 * 60 * 60, Number(env.PLAYER_TOKEN_TTL_SECONDS || 24 * 60 * 60)))
   };
 }
