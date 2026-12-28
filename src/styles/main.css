@@ -9,7 +9,7 @@ html,body{height:100%}
 /* Layout: menu is two columns (pilot + setup | ladder); the game is a HUD strip over a framed lane arena with the keep on the left. One committed dark look, like a typing range at night. */
 :root{
   --bg:#14151c; --panel:#1b1d27; --panel2:#232636; --line:#2d3144;
-  --fg:#d9dcea; --dim:#6c7391; --ok:#6ff2c5; --hot:#ff6a7f; --xp:#f6bd45; --ice:#6cc4ff;
+  --fg:#d9dcea; --dim:#8790aa; --ok:#6ff2c5; --hot:#ff6a7f; --xp:#f6bd45; --ice:#6cc4ff;
   --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
   --gutter-l:max(16px,env(safe-area-inset-left,0px));
@@ -146,6 +146,17 @@ kbd{font:600 11px var(--mono);padding:1px 6px;border:1px solid currentColor;bord
 .seg .dot{width:9px;height:9px;border-radius:50%;flex:none}
 #book{overflow-y:auto;overflow-x:hidden}
 .mast-r{display:flex;gap:4px;align-items:center}
+.mast-r .quickplay{margin:0 8px 0 0;padding:8px 12px;font-size:13px}
+.tutorial-card{margin:18px 0 0;padding:18px;border:1px solid rgba(111,242,197,.35);border-radius:12px;background:rgba(111,242,197,.06)}
+.tutorial-card h2{margin:4px 0 8px;font:800 24px/1.1 var(--display)}
+.tutorial-card ol{margin:10px 0 14px;padding-left:22px;color:var(--fg)}
+.tutorial-card .play{margin-top:0}
+.advanced{margin-top:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
+.advanced summary{cursor:pointer;color:var(--fg);font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.advanced[open] summary{margin-bottom:6px}
+.advanced .lbl:first-of-type{margin-top:16px}
+.next-run{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.next-run p{margin:4px 0 10px}
 .book-bar{margin:16px 0 4px}
 .bookctl{display:grid;gap:10px;margin:14px 0 18px}
 .bookctl input{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:500 15px var(--display)}

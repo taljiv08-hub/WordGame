@@ -22,7 +22,7 @@ The project runs in a modern browser through Docker or as an optional Electron d
 | Control | Action |
 | --- | --- |
 | Type normally | Attack the selected enemy |
-| `Tab` | Release or change the active target |
+| `Tab` | Cycle the active target |
 | `Esc` | Pause or resume |
 | `Enter` | Activate Nova or start again from results |
 | Arrow keys | Use unlocked abilities |
@@ -38,7 +38,7 @@ The project runs in a modern browser through Docker or as an optional Electron d
 - **Study:** Practice commands, formulas, and terms from the selected course deck.
 - **Zen:** A no-pressure mode with no hearts or clock.
 
-At the end of a run, review your WPM, accuracy, XP, trouble keys, and study items. Select **Summarize session** to receive optional AI feedback.
+At the end of a run, review your WPM, accuracy, XP, trouble keys, and study items. Use the recommended next run to act on the session, or select **Summarize session** for optional AI feedback.
 
 ## Run the game
 

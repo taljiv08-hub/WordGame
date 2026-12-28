@@ -18,8 +18,24 @@
           <p class="tag">Type the names of the things marching on your keep.</p>
           <p class="tip" id="tip"></p>
         </div>
-        <div class="mast-r"><button class="soundbtn" id="sessBtn" type="button">session</button><button class="soundbtn" id="forgeBtn" type="button">forge</button><button class="soundbtn" id="bookBtn" type="button">lexicon</button><button class="soundbtn" id="muteBtn" type="button"></button></div>
+        <div class="mast-r"><button class="play quickplay" id="quickPlay" type="button">Quick play</button><button class="soundbtn" id="sessBtn" type="button">session</button><button class="soundbtn" id="forgeBtn" type="button">forge</button><button class="soundbtn" id="bookBtn" type="button">lexicon</button><button class="soundbtn" id="muteBtn" type="button"></button></div>
       </header>
+
+      <section class="tutorial-card" id="tutorialCard" hidden aria-labelledby="tutorialTitle">
+        <div>
+          <p class="eyebrow">First run</p>
+          <h2 id="tutorialTitle">How to defend the keep</h2>
+        </div>
+        <ol>
+          <li>Type the text on an enemy to target it.</li>
+          <li>Complete the whole word or command to destroy it.</li>
+          <li>Use Tab to cycle targets, Esc to pause, and Enter for Nova when charged.</li>
+        </ol>
+        <div class="btnrow">
+          <button class="play" id="tutorialPlay" type="button">Start a quick run</button>
+          <button class="ghost" id="tutorialDismiss" type="button">Dismiss</button>
+        </div>
+      </section>
 
       <div class="cols">
         <div class="col">
@@ -51,34 +67,37 @@
           <div class="seg" id="baseSeg" role="group" aria-label="Which entries" hidden></div>
           <p class="hint" id="baseHint" hidden></p>
 
-          <div class="lbl">Characters</div>
-          <div class="seg" id="charSeg" role="group" aria-label="Characters in words"></div>
-          <p class="hint" id="charHint"></p>
-
           <div class="lbl">Difficulty</div>
           <div class="seg" id="diffSeg" role="group" aria-label="Difficulty"></div>
           <p class="hint" id="diffHint"></p>
 
-          <div class="lbl">Challenge</div>
-          <div class="seg" id="mutSeg" role="group" aria-label="Challenge modifiers"></div>
-          <p class="hint" id="mutHint"></p>
+          <details class="advanced" id="advancedSetup">
+            <summary>Advanced setup</summary>
+            <div class="lbl">Characters</div>
+            <div class="seg" id="charSeg" role="group" aria-label="Characters in words"></div>
+            <p class="hint" id="charHint"></p>
 
-          <div class="lbl">Options</div>
-          <div class="seg opts" id="optSeg2" role="group" aria-label="Options"></div>
-          <div class="seg opts" id="keepSeg" role="group" aria-label="Crystal colour"></div>
-          <div class="seg opts" id="themeSeg" role="group" aria-label="Colour theme"></div>
+            <div class="lbl">Challenge</div>
+            <div class="seg" id="mutSeg" role="group" aria-label="Challenge modifiers"></div>
+            <p class="hint" id="mutHint"></p>
 
-          <div class="lbl">Save data</div>
-          <div class="seg opts" id="saveSeg" role="group" aria-label="Save data"></div>
-          <div class="sv" id="svBox" hidden>
-            <textarea id="svText" spellcheck="false" autocomplete="off" aria-label="Save code"></textarea>
-            <div class="row"><button class="soundbtn" id="svCopy" type="button">copy</button><button class="soundbtn" id="svLoad" type="button">load this code</button></div>
-            <p class="msg" id="svMsg"></p>
-          </div>
+            <div class="lbl">Options</div>
+            <div class="seg opts" id="optSeg2" role="group" aria-label="Options"></div>
+            <div class="seg opts" id="keepSeg" role="group" aria-label="Crystal colour"></div>
+            <div class="seg opts" id="themeSeg" role="group" aria-label="Colour theme"></div>
+
+            <div class="lbl">Save data</div>
+            <div class="seg opts" id="saveSeg" role="group" aria-label="Save data"></div>
+            <div class="sv" id="svBox" hidden>
+              <textarea id="svText" spellcheck="false" autocomplete="off" aria-label="Save code"></textarea>
+              <div class="row"><button class="soundbtn" id="svCopy" type="button">copy</button><button class="soundbtn" id="svLoad" type="button">load this code</button></div>
+              <p class="msg" id="svMsg"></p>
+            </div>
+          </details>
 
           <p class="hint sum" id="sumLine"></p>
           <button class="play" id="play" type="button">Defend the keep <kbd>enter</kbd></button>
-          <p class="keys"><b>tab</b> release target · <b>esc</b> pause · <b>enter</b> nova · <b>← → ↑ ↓</b> abilities. Abilities unlock as you level and can be tapped too.</p>
+          <p class="keys"><b>tab</b> cycle target · <b>esc</b> pause · <b>enter</b> nova · <b>← → ↑ ↓</b> abilities. Abilities unlock as you level and can be tapped too.</p>
         </div>
 
         <div class="col">
@@ -177,6 +196,11 @@
           <ul id="rUnlocks"></ul>
           <div id="rWords"></div>
           <p class="note" id="rTrouble"></p>
+          <div class="next-run" id="rNext" hidden>
+            <p class="eyebrow">Recommended next run</p>
+            <p id="rNextText"></p>
+            <button class="ghost" id="rPractice" type="button">Start practice run</button>
+          </div>
           <div class="ai-box" id="rAiBox">
             <div class="ai-head">
               <p class="eyebrow">AI Coach</p>
@@ -195,6 +219,7 @@
   </section>
 </div>
 
+<script src="js/input.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/game.js"></script>
 </body>

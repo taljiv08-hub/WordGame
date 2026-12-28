@@ -2214,7 +2214,7 @@ function renderMutators() {
 const TIPS = [
   'Type a word with no mistakes for a <b>clean word</b> bonus: +25% XP.',
   'Gold-ringed elites sometimes drop a <b>glyph hoard</b>.',
-  'Press <b>Tab</b> to drop a target you started by mistake.',
+  'Press <b>Tab</b> to cycle through active targets.',
   'Check the <b>Quests</b> tab: three fresh goals every day.',
   'The Forge perk <b>Second Wind</b> forgives one slip every few seconds.',
   'Press <b>F</b> for the Forge and <b>L</b> for the Lexicon from the menu.',
@@ -2667,7 +2667,9 @@ function useAbility(id) {
 }
 
 /* typing */
-const eq = (a, b) => a === b || (/[a-z]/i.test(a) && a.toLowerCase() === b.toLowerCase());
+const eq = (a, b) => window.WordwardenInput
+  ? window.WordwardenInput.matches(a, b, !!run && run.mode === 'study')
+  : (a === b || (/[a-z]/i.test(a) && a.toLowerCase() === b.toLowerCase()));
 function onChar(ch) {
   const r = run;
   if (!r || r.paused || r.state !== 'play' || r.resume > 0) return;
@@ -2784,7 +2786,9 @@ function endRun(reason) {
 /* update */
 function update(dt) {
   const r = run; r.t += dt;
-  r.shake = Math.max(0, r.shake - dt * 3); r.flash = Math.max(0, r.flash - dt * 2.2); r.pulse = Math.max(0, r.pulse - dt * 5);
+  r.shake = reduceMotion ? 0 : Math.max(0, r.shake - dt * 3);
+  r.flash = reduceMotion ? 0 : Math.max(0, r.flash - dt * 2.2);
+  r.pulse = reduceMotion ? 0 : Math.max(0, r.pulse - dt * 5);
   if (r.banner) { r.banner.t += dt; if (r.banner.t > r.banner.dur) r.banner = null; }
   if (r.novaFx) { r.novaFx.t += dt; if (r.novaFx.t > .8) r.novaFx = null; }
   if (r.disc) { r.disc.t += dt; if (r.disc.t > 4.5) r.disc = null; }
@@ -2962,7 +2966,7 @@ function capText() {
     const e = LEX[part];
     if (e) { const isNew = !(P.lex[part] && P.lex[part][1] > 0); return { tag: isNew ? 'NEW' : '', head: part + ' · ' + posName(e.pos), body: e.def, gold: isNew }; }
   }
-  if (P.runs === 0 && r.kills < 3 && r.state === 'play') return { tag: '', head: 'Type the word above a mob to blast it', body: 'A wrong key breaks your combo. Tab releases your target.', gold: false };
+  if (P.runs === 0 && r.kills < 3 && r.state === 'play') return { tag: '', head: 'Type the word above a mob to blast it', body: 'A wrong key breaks your combo. Tab cycles targets.', gold: false };
   return null;
 }
 let capCache = { key: '', lines: [] };
@@ -3178,6 +3182,26 @@ function showResults(reason) {
   $('#rGly').textContent = '◆ +' + fmtNum(glyphGain) + ' glyphs' + (lvGly ? ' (' + fmtNum(lvGly) + ' from level-ups)' : '') + ' · balance ' + fmtNum(P.glyphs) + '. Spend them in the Forge.';
   const tk = Object.entries(r.missed).sort((a, b) => b[1] - a[1]).slice(0, 4);
   $('#rTrouble').textContent = tk.length ? 'Trouble keys: ' + tk.map(([k, n]) => k + ' ×' + n).join('   ') : '';
+  const nextRun = $('#rNext'), practice = $('#rPractice'), nextText = $('#rNextText');
+  if (nextRun && practice && nextText) {
+    let action = 'Try a harder run';
+    if (r.mode === 'study' && r.weakSet.length) {
+      action = 'Practice ' + r.weakSet.length + ' weak study item' + (r.weakSet.length === 1 ? '' : 's');
+      P.sel.mode = 'study';
+    } else if (acc < 92) {
+      action = 'Retry with slower, cleaner pacing';
+      if (curLevel() >= 1) P.sel.diff = P.sel.diff === 'beginner' ? 'beginner' : 'easy';
+    } else if (curLevel() >= 3 && P.sel.diff !== 'hard') {
+      P.sel.diff = 'hard';
+    }
+    nextText.textContent = action + ' based on this session.';
+    nextRun.hidden = false;
+    practice.onclick = () => {
+      save();
+      $('#results').hidden = true;
+      startGame();
+    };
+  }
   const aiBtn = $('#rAiBtn'), aiOut = $('#rAiOut');
   if (aiBtn && aiOut) {
     aiOut.hidden = true;
@@ -3314,7 +3338,20 @@ window.addEventListener('keydown', e => {
     else if (k === 'r') { e.preventDefault(); startGame(); }
     return;
   }
-  if (e.key === 'Tab') { e.preventDefault(); if (run.target) { run.target.prog = 0; run.target = null; } return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    if (!run.mobs.length) return;
+    const ordered = [...run.mobs].sort((a, b) => b.x - a.x);
+    if (!run.target) {
+      run.target = ordered[0];
+      run.target.prog = 0;
+    } else {
+      const current = ordered.indexOf(run.target);
+      run.target = ordered[(current >= 0 ? current + 1 : 0) % ordered.length];
+      run.target.prog = 0;
+    }
+    return;
+  }
   if (e.key === 'Enter') { e.preventDefault(); fireNova(); return; }
   const AB = { ArrowLeft: 'frost', ArrowRight: 'mend', ArrowUp: 'surge', ArrowDown: 'aegis' };
   if (AB[e.key]) { e.preventDefault(); useAbility(AB[e.key]); return; }
@@ -4158,6 +4195,18 @@ function loop(ts) {
 }
 
 applyTheme(); typeMark(); renderMenu(); renderPanel(); initCloud(); renderTip(); renderSave();
+const tutorialKey = 'wordwarden.tutorial.done';
+const tutorialCard = $('#tutorialCard');
+const dismissTutorial = () => {
+  if (tutorialCard) tutorialCard.hidden = true;
+  try { localStorage.setItem(tutorialKey, '1'); } catch (e) {}
+};
+let showTutorial = true;
+try { showTutorial = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
+if (tutorialCard) tutorialCard.hidden = !showTutorial;
+$('#tutorialDismiss') && ($('#tutorialDismiss').onclick = dismissTutorial);
+$('#tutorialPlay') && ($('#tutorialPlay').onclick = () => { dismissTutorial(); startGame(); });
+$('#quickPlay') && ($('#quickPlay').onclick = () => startGame());
 requestAnimationFrame(loop);
 if (location.hash === '#debug') window.__ww = { blocksHtml: blocksHtmlPage, get run() { return run; }, get sRun() { return sRun; }, P, sBuild, blocksText, SAMPLE, DOCS, unzip, readFile, get LEX() { return LEX; }, FEATS, PERKS, MODES, DIFFS, CATS, MUTS, defaults, adminMax, levelFor, mutMax, curLevel, startGame, onChar, fireNova };
 })();
