@@ -10,6 +10,12 @@ services:
         condition: service_healthy
     networks:
       - frontend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
     restart: unless-stopped
 
   api:
@@ -22,11 +28,11 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       AI_PROVIDER: ${AI_PROVIDER:-ollama}
       OLLAMA_URL: ${OLLAMA_URL:-http://ai:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:e4b}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
       PLAYER_TOKEN_SECRET: ${PLAYER_TOKEN_SECRET:-}
       PLAYER_TOKEN_TTL_SECONDS: ${PLAYER_TOKEN_TTL_SECONDS:-86400}
     depends_on:
@@ -35,10 +41,16 @@ services:
     networks:
       - frontend
       - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
     restart: unless-stopped
 
   db:
-    image: postgres:16.10-alpine
+    image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -56,7 +68,7 @@ services:
     restart: unless-stopped
 
   ai:
-    image: ollama/ollama:0.13.5
+    image: ollama/ollama:latest
     profiles:
       - ollama
     volumes:

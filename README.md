@@ -6,16 +6,18 @@ The project runs in a modern browser through Docker or as an optional Electron d
 
 ![Wordwarden main menu](docs/screenshots/wordwarden-home.png)
 
+![Wordwarden gameplay results](docs/screenshots/wordwarden-results.png)
+
 ## How to play
 
 1. Open the game at <http://localhost:8080> after starting the Docker stack.
-2. Enter a callsign.
+2. Optionally enter a callsign. Quick Play starts with no callsign required.
 3. Choose:
    - **Mode:** Waves, Timed, Sprint, Study, or Zen.
    - **Deck:** Common words or a course topic.
    - **Difficulty:** Beginner through Arcane.
    - **Challenge modifiers:** Optional difficulty modifiers.
-4. Select **Defend the keep** or press **Enter**.
+4. Select **Start Quick Play**, **Choose Study Deck**, **Configure Run**, or press **Enter** from the existing setup.
 5. Type the text displayed on each enemy. Correct text destroys it; missed enemies damage your keep or break your combo depending on the mode.
 6. Use the controls shown below:
 
@@ -152,8 +154,8 @@ See [docs/course-submission.md](docs/course-submission.md) for a concise course-
 | --- | --- | --- |
 | `web` | `nginx:1.27.5-alpine` | Serves static files and proxies `/api/*` to the API. |
 | `api` | `node:22.14-alpine` | Validates requests, signs anonymous identities, serves the leaderboard, stores sessions, fetches Study URLs, and routes AI requests. |
-| `db` | `postgres:16.10-alpine` | Persists players and session telemetry in a named volume. |
-| `ai` | `ollama/ollama:0.13.5` | Optional local LLM, enabled with the `ollama` Compose profile. |
+| `db` | `postgres:16-alpine` | Persists players and session telemetry in a named volume. |
+| `ai` | `ollama/ollama:latest` | Optional local LLM, enabled with the `ollama` Compose profile. |
 
 ## AI coach
 
@@ -163,10 +165,10 @@ The coach is optional and runs only when you select **Summarize session**.
 
 ```bash
 docker compose --profile ollama up --build -d
-docker compose exec ai ollama pull llama3.2:3b
+docker compose exec ai ollama pull gemma4:e4b
 ```
 
-The default model is `llama3.2:3b`. Ollama runs inside the private backend network and does not require a cloud API key.
+The default model is `gemma4:e4b`. Ollama runs inside the private backend network and does not require a cloud API key.
 
 ### Gemini or OpenAI
 
@@ -175,6 +177,7 @@ Set one of these configurations in `.env`:
 ```env
 AI_PROVIDER=gemini
 GEMINI_API_KEY=your-key
+GEMINI_MODEL=gemini-helium
 ```
 
 or:
@@ -182,6 +185,7 @@ or:
 ```env
 AI_PROVIDER=openai
 OPENAI_API_KEY=your-key
+OPENAI_MODEL=gpt-6-luna
 ```
 
 Restart the API afterward:
@@ -262,3 +266,4 @@ The CI workflow runs linting, API tests, container builds, a live health check, 
 - `docs/architecture.md` — tracked architecture diagram and request flow.
 - `docs/course-submission.md` — course-submission overview and limitations.
 - `docs/screenshots/wordwarden-home.png` — main-menu screenshot.
+- `docs/screenshots/wordwarden-results.png` — real gameplay/results screenshot.

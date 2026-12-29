@@ -1,11 +1,17 @@
-FROM node:22.14-alpine
+FROM node:22-alpine
 
 WORKDIR /app
+
+RUN apk upgrade --no-cache \
+  && npm install -g npm@latest --no-audit --no-fund
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY src ./src
+
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 USER node
 

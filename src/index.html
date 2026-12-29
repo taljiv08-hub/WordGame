@@ -12,32 +12,73 @@
 <div id="app">
   <section id="menu" class="screen">
     <div class="wrap">
-      <header class="mast">
+      <header class="launcher-mast">
         <div>
-          <h1 class="mark" aria-label="Wordwarden"><span id="markText"></span><i class="caret"></i></h1>
-          <p class="tag">Type the names of the things marching on your keep.</p>
-          <p class="tip" id="tip"></p>
+          <h1 class="wordmark" aria-label="Wordwarden"><span>WORD</span><b>WARDEN</b><i></i></h1>
+          <p class="tag">Type words and commands before enemies reach your keep.</p>
         </div>
-        <div class="mast-r"><button class="play quickplay" id="quickPlay" type="button">Quick play</button><button class="soundbtn" id="sessBtn" type="button">session</button><button class="soundbtn" id="forgeBtn" type="button">forge</button><button class="soundbtn" id="bookBtn" type="button">lexicon</button><button class="soundbtn" id="muteBtn" type="button"></button></div>
+        <nav class="topnav" aria-label="Wordwarden navigation">
+          <button type="button" id="navLeaderboard">Leaderboard</button>
+          <button type="button" id="navProgress">Progress</button>
+          <button type="button" id="navForge">Forge</button>
+          <button type="button" id="navLexicon">Lexicon</button>
+          <button type="button" id="navSession">Session</button>
+          <button type="button" id="navSettings">Settings</button>
+          <button type="button" id="muteBtn"></button>
+        </nav>
       </header>
 
-      <section class="tutorial-card" id="tutorialCard" hidden aria-labelledby="tutorialTitle">
+      <div class="launcher-hero">
         <div>
-          <p class="eyebrow">First run</p>
-          <h2 id="tutorialTitle">How to defend the keep</h2>
+          <p class="eyebrow">Arcade launcher</p>
+          <h2>Defend the keep.</h2>
+          <p class="hero-copy">Choose a quick run, practice a course deck, or configure your own game.</p>
         </div>
-        <ol>
-          <li>Type the text on an enemy to target it.</li>
-          <li>Complete the whole word or command to destroy it.</li>
-          <li>Use Tab to cycle targets, Esc to pause, and Enter for Nova when charged.</li>
-        </ol>
-        <div class="btnrow">
-          <button class="play" id="tutorialPlay" type="button">Start a quick run</button>
-          <button class="ghost" id="tutorialDismiss" type="button">Dismiss</button>
+        <div class="launcher-profile">
+          <span>Current Warden</span>
+          <input id="launcherCallsign" type="text" maxlength="16" placeholder="Optional callsign" autocomplete="off" spellcheck="false" aria-label="Optional callsign">
+          <div class="profile-stats">
+            <span>Level <b id="launcherLvl">1</b></span>
+            <span>XP <b id="launcherXp">0</b></span>
+            <span>Streak <b id="launcherStreak">0</b></span>
+            <span>Runs <b id="launcherRuns">0</b></span>
+            <span>Best WPM <b id="launcherWpm">0</b></span>
+          </div>
         </div>
-      </section>
+      </div>
 
-      <div class="cols">
+      <div class="launcher-grid">
+        <div class="run-cards">
+          <article class="run-card primary">
+            <p class="eyebrow">Recommended</p>
+            <h3>Quick Play</h3>
+            <p>Waves · Classic · Common · Normal</p>
+            <p class="run-note">No challenge modifiers. Starts immediately with no callsign required.</p>
+            <button class="play" id="quickStart" type="button">Start Quick Play</button>
+          </article>
+          <article class="run-card">
+            <p class="eyebrow">Practice</p>
+            <h3>Study Run</h3>
+            <p>Cisco IOS · Linux · SQL · Git · Python · Cybersecurity · Networking · Electrical Engineering · Mixed</p>
+            <button class="ghost" id="studyRun" type="button">Choose Study Deck</button>
+          </article>
+          <article class="run-card">
+            <p class="eyebrow">Advanced</p>
+            <h3>Custom Run</h3>
+            <p>Mode · option · deck · topics · characters · difficulty · modifiers · options · save data</p>
+            <button class="ghost" id="customRun" type="button">Configure Run</button>
+          </article>
+        </div>
+
+        <aside class="leaderboard-rail" aria-labelledby="topPlayers">
+          <div class="rail-head"><h3 id="topPlayers">Top Players</h3><span>Live</span></div>
+          <div id="launcherLb" class="compact-lb"></div>
+          <p id="launcherLbNote" class="note"></p>
+          <button class="ghost full-lb" id="viewLeaderboard" type="button">View full leaderboard</button>
+        </aside>
+      </div>
+
+      <div class="cols legacy-dashboard" hidden>
         <div class="col">
           <div class="pilot">
             <div class="pilot-top">
@@ -114,6 +155,40 @@
     </div>
   </section>
 
+  <section id="study" class="screen" hidden>
+    <div class="wrap">
+      <header class="mast"><div><h1 class="mark">Choose a Study deck</h1><p class="tag">Normal difficulty, no modifiers. Select a deck to start immediately.</p></div><button class="soundbtn" id="studyBack" type="button">launcher <kbd>esc</kbd></button></header>
+      <div class="study-decks" id="studyDecks"></div>
+      <div class="btnrow"><button class="play" id="studyStart" type="button">Start selected Study deck</button><button class="ghost" id="studyConfigure" type="button">Configure selected deck</button></div>
+    </div>
+  </section>
+
+  <section id="custom" class="screen" hidden>
+    <div class="wrap">
+      <header class="mast"><div><h1 class="mark">Custom Run</h1><p class="tag">Reuse the existing setup. The ready bar stays visible.</p></div><button class="soundbtn" id="customBack" type="button">launcher <kbd>esc</kbd></button></header>
+      <div id="customSetupRoot"></div>
+    </div>
+  </section>
+
+  <section id="progress" class="screen" hidden>
+    <div class="wrap">
+      <header class="mast"><div><h1 class="mark">Progress</h1><p class="tag">Quests, records, feats, unlocks and history.</p></div><button class="soundbtn" id="progressBack" type="button">launcher <kbd>esc</kbd></button></header>
+      <div id="progressRoot"></div>
+    </div>
+  </section>
+
+  <section id="settings" class="screen" hidden>
+    <div class="wrap">
+      <header class="mast"><div><h1 class="mark">Settings</h1><p class="tag">Visual options, sound, text size, crystal/theme and save data.</p></div><button class="soundbtn" id="settingsBack" type="button">launcher <kbd>esc</kbd></button></header>
+      <div class="settings-grid">
+        <div><div class="lbl">Options</div><div class="seg opts" id="settingsOptRoot"></div></div>
+        <div><div class="lbl">Crystal</div><div class="seg opts" id="settingsKeepRoot"></div></div>
+        <div><div class="lbl">Theme</div><div class="seg opts" id="settingsThemeRoot"></div></div>
+        <div><div class="lbl">Save data</div><div class="seg opts" id="settingsSaveRoot"></div><div class="sv" id="settingsSvRoot"></div></div>
+      </div>
+    </div>
+  </section>
+
   <section id="book" class="screen" hidden>
     <div class="wrap">
       <header class="mast">
@@ -155,6 +230,7 @@
     <div class="hud">
       <div class="hearts" id="hearts" aria-label="Hearts"></div>
       <div class="hud-mid" id="hudMid"></div>
+      <div class="target-hud" id="targetHud" aria-live="polite">Target: none</div>
       <div class="hud-stats">
         <span>wpm <b id="hWpm">0</b></span>
         <span>acc <b id="hAcc">100</b></span>
@@ -199,7 +275,7 @@
           <div class="next-run" id="rNext" hidden>
             <p class="eyebrow">Recommended next run</p>
             <p id="rNextText"></p>
-            <button class="ghost" id="rPractice" type="button">Start practice run</button>
+            <button class="play" id="rPractice" type="button">Start recommended next run</button>
           </div>
           <div class="ai-box" id="rAiBox">
             <div class="ai-head">
@@ -210,6 +286,7 @@
           </div>
           <div class="btnrow">
             <button class="play" id="rAgain" type="button">Again <kbd>enter</kbd></button>
+            <button class="ghost" id="rReview" type="button" hidden>Review weak items</button>
             <button class="ghost" id="rBook" type="button">Lexicon</button>
             <button class="ghost" id="rMenu" type="button">Menu <kbd>esc</kbd></button>
           </div>
@@ -217,6 +294,27 @@
       </div>
     </div>
   </section>
+
+  <div class="modal" id="leaderboardModal" hidden role="dialog" aria-modal="true" aria-labelledby="leaderboardTitle">
+    <div class="modal-card leaderboard-modal-card">
+      <div class="modal-head"><div><p class="eyebrow">Shared ladder</p><h2 id="leaderboardTitle">Full leaderboard</h2></div><button class="ghost" id="leaderboardClose" type="button">Close</button></div>
+      <div id="leaderboardFull"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="tutorialModal" hidden role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+    <section class="tutorial-card" id="tutorialCard" hidden>
+      <div><p class="eyebrow">Optional tutorial</p><h2 id="tutorialTitle">How to defend the keep</h2></div>
+      <ol>
+        <li>Type the text on an enemy.</li>
+        <li>Complete the full word or command to destroy it.</li>
+        <li>Wrong keys break combo.</li>
+        <li>Tab cycles targets. Esc pauses.</li>
+        <li>Enter activates Nova when charged.</li>
+      </ol>
+      <div class="btnrow"><button class="play" id="tutorialPlay" type="button">Got it</button><button class="ghost" id="tutorialDismiss" type="button">Dismiss</button></div>
+    </section>
+  </div>
 </div>
 
 <script src="js/input.js"></script>

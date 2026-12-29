@@ -2133,6 +2133,7 @@ let screen = 'menu', tab = 'ladder';
 
 function typeMark() {
   const el = $('#markText'), text = 'wordwarden';
+  if (!el) return;
   if (reduceMotion) { el.textContent = text; return; }
   let i = 0; const id = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(id); }, 70);
 }
@@ -2164,6 +2165,12 @@ function renderMenu() {
     const s = document.createElement('span'); s.append(k + ' '); const b = document.createElement('b'); b.textContent = v; s.appendChild(b); $('#pMini').appendChild(s);
   }
   $('#callsign').value = P.name;
+  if ($('#launcherCallsign')) $('#launcherCallsign').value = P.name;
+  if ($('#launcherLvl')) $('#launcherLvl').textContent = L;
+  if ($('#launcherXp')) $('#launcherXp').textContent = fmtNum(P.xp);
+  if ($('#launcherStreak')) $('#launcherStreak').textContent = streakNow();
+  if ($('#launcherRuns')) $('#launcherRuns').textContent = P.runs;
+  if ($('#launcherWpm')) $('#launcherWpm').textContent = Math.round(P.bestWpm);
   $('#muteBtn').textContent = P.muted ? 'sound off' : 'sound on';
 
   const S = P.sel;
@@ -2398,6 +2405,40 @@ function renderPanel() {
     }
   }
 }
+function compactLbRow(pos, r) {
+  const d = document.createElement('div'); d.className = 'compact-lb-row' + (r.id === UID ? ' me' : '');
+  const p = document.createElement('span'); p.className = 'pos'; p.textContent = pos;
+  const n = document.createElement('b'); n.textContent = r.name || 'Warden';
+  const s = document.createElement('span'); s.textContent = 'Lv ' + (r.level || 1) + ' · ' + fmtNum(r.xp || 0) + ' XP';
+  d.append(p, n, s); return d;
+}
+function renderLauncherLeaderboard() {
+  const el = $('#launcherLb'), note = $('#launcherLbNote'); if (!el || !note) return;
+  el.textContent = ''; note.textContent = '';
+  if (lbState === 'live' && lbRows.length) {
+    lbRows.slice(0, 5).forEach((r, i) => el.appendChild(compactLbRow(i + 1, r)));
+    if (UID && !lbRows.slice(0, 5).some(r => r.id === UID) && P.xp > 0) note.textContent = 'You are below the top 5. Keep climbing.';
+  } else {
+    note.textContent = lbState === 'pending' ? 'Connecting to the ladder…' : 'Offline or ladder unavailable. Your local standing is shown in Progress.';
+    if (P.xp > 0) el.appendChild(compactLbRow(1, { id: UID, name: P.name || 'You', level: curLevel(), xp: P.xp }));
+  }
+}
+function renderFullLeaderboard() {
+  const el = $('#leaderboardFull'); if (!el) return; el.textContent = '';
+  if (lbState === 'live' && lbRows.length) {
+    lbRows.forEach((r, i) => el.appendChild(ladderRow(i + 1, r.name || 'Warden', r.level || 1, r.xp || 0, r.id === UID, r.words)));
+    if (UID && !lbRows.some(r => r.id === UID) && P.xp > 0) {
+      const note = document.createElement('p'); note.className = 'note'; note.textContent = 'You are below the top 5. Keep climbing.'; el.appendChild(note);
+    }
+  } else {
+    const note = document.createElement('p'); note.className = 'note'; note.textContent = lbState === 'pending' ? 'Connecting to the ladder…' : 'The shared ladder is unavailable. Your local standing is shown below.';
+    el.appendChild(note);
+    if (P.xp > 0) el.appendChild(ladderRow(1, P.name || 'You', curLevel(), P.xp, true, lexFound()));
+  }
+}
+function openLeaderboard() {
+  renderFullLeaderboard(); $('#leaderboardModal').hidden = false;
+}
 function ladderRow(pos, name, lvl, xp, me, words) {
   const d = document.createElement('div'); d.className = 'row' + (me ? ' me' : '');
   const a = document.createElement('span'); a.className = 'pos'; a.textContent = pos;
@@ -2425,27 +2466,70 @@ function pushScore(sessionPayload) {
     if (res && Array.isArray(res.leaderboard)) {
       lbRows = res.leaderboard;
       lbState = 'live';
-      renderPanel();
+      renderPanel(); renderLauncherLeaderboard();
     }
   }).catch(() => {});
 }
 async function initCloud() {
   try {
-    if (!window.wwCloud) { lbState = 'local'; renderPanel(); return; }
+    if (!window.wwCloud) { lbState = 'local'; renderPanel(); renderLauncherLeaderboard(); return; }
     UID = await window.wwCloud.uid();
     const res = await window.wwCloud.fetchLeaderboard(30);
     if (res && Array.isArray(res.rows)) {
       lbRows = res.rows;
       lbState = 'live';
-      renderPanel();
+      renderPanel(); renderLauncherLeaderboard();
     } else {
       lbState = 'local';
-      renderPanel();
+      renderPanel(); renderLauncherLeaderboard();
     }
+
   } catch (e) {
     lbState = window.wwDesktop ? 'local' : 'off';
-    renderPanel();
+    renderPanel(); renderLauncherLeaderboard();
   }
+
+}
+
+function setupLauncher() {
+  const setupCol = $('#menu .cols > .col:first-child');
+  const panelCol = $('#menu .cols > .col:last-child');
+  if (setupCol) $('#customSetupRoot').appendChild(setupCol);
+  if (panelCol) $('#progressRoot').appendChild(panelCol);
+  const opt = $('#optSeg2'), keep = $('#keepSeg'), theme = $('#themeSeg'), saveSeg = $('#saveSeg'), sv = $('#svBox');
+  if (opt) $('#settingsOptRoot').appendChild(opt);
+  if (keep) $('#settingsKeepRoot').appendChild(keep);
+  if (theme) $('#settingsThemeRoot').appendChild(theme);
+  if (saveSeg) $('#settingsSaveRoot').appendChild(saveSeg);
+  if (sv) $('#settingsSvRoot').appendChild(sv);
+  $('#customSetupRoot').classList.add('custom-ready');
+  $('#menu .cols').hidden = true;
+}
+function startQuickPlay() {
+  const S = P.sel;
+  S.mode = 'waves'; S.cat = 'common'; S.diff = 'normal'; S.opt.waves = 1;
+  for (const id of Object.keys(S.mut || {})) S.mut[id] = 0;
+  save(); startGame();
+}
+let studySelected = 'study_cisco';
+function renderStudyDecks() {
+  const el = $('#studyDecks'); if (!el) return; el.textContent = '';
+  const decks = [['study_cisco', 'Cisco IOS'], ['study_linux', 'Linux'], ['study_sql', 'SQL'], ['study_git', 'Git'], ['study_py', 'Python'], ['study_cyber', 'Cybersecurity'], ['study_net', 'Networking'], ['study_ee', 'Electrical Engineering'], ['study_mix', 'Mixed']];
+  for (const [id, label] of decks) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'study-deck' + (id === studySelected ? ' selected' : '');
+    b.dataset.deck = id; b.textContent = label; b.addEventListener('click', () => { studySelected = id; renderStudyDecks(); });
+    el.appendChild(b);
+  }
+}
+function configureStudyDeck() {
+  P.sel.mode = 'study'; P.sel.deck = studySelected; P.sel.diff = 'normal'; P.sel.opt.study = 20;
+  for (const k of Object.keys(P.sel.mut || {})) P.sel.mut[k] = 0;
+  save(); setScreen('custom');
+}
+function startStudyDeck() {
+  P.sel.mode = 'study'; P.sel.deck = studySelected; P.sel.diff = 'normal'; P.sel.opt.study = 20;
+  for (const k of Object.keys(P.sel.mut || {})) P.sel.mut[k] = 0;
+  save(); startGame();
 }
 
 /* ───────────── game ───────────── */
@@ -2500,11 +2584,17 @@ function startGame() {
   if (COARSE) $('#kb').focus();
 }
 function setScreen(s) {
-  screen = s; menu.hidden = s !== 'menu'; gameEl.hidden = s !== 'game'; $('#book').hidden = s !== 'book'; $('#forge').hidden = s !== 'forge'; $('#session').hidden = s !== 'session';
-  if (s === 'menu') { renderMenu(); renderPanel(); }
+  screen = s;
+  const ids = ['menu', 'game', 'book', 'forge', 'session', 'custom', 'study', 'progress', 'settings'];
+  ids.forEach(id => $('#' + id).hidden = id !== s);
+  if (s === 'menu') { renderMenu(); renderPanel(); renderLauncherLeaderboard(); }
   if (s === 'book') { renderBook(); $('#book').scrollTop = 0; }
   if (s === 'forge') { renderForge(); $('#forge').scrollTop = 0; }
   if (s === 'session') { sRun = null; sHome(); $('#session').scrollTop = 0; }
+  if (s === 'custom') { renderSetup(); $('#custom').scrollTop = 0; }
+  if (s === 'study') { $('#study').scrollTop = 0; }
+  if (s === 'progress') { renderPanel(); $('#progress').scrollTop = 0; }
+  if (s === 'settings') { renderOptions(); renderSave(); $('#settings').scrollTop = 0; }
 }
 function banner(txt, sub, dur = 1.8) { run.banner = { txt, sub, t: 0, dur }; }
 
@@ -2667,8 +2757,13 @@ function useAbility(id) {
 }
 
 /* typing */
-const eq = (a, b) => window.WordwardenInput
-  ? window.WordwardenInput.matches(a, b, !!run && run.mode === 'study')
+const studySourceDeck = word => {
+  if (!run || run.mode !== 'study' || run.cat !== 'study_mix') return run ? run.cat : '';
+  for (const [id, d] of Object.entries(STUDY_DECKS)) if (id !== 'study_mix' && d.items.some(i => i.w === word)) return id;
+  return '';
+};
+const eq = (a, b, word = '') => window.WordwardenInput
+  ? window.WordwardenInput.matches(a, b, window.WordwardenInput.strictFor(run && run.mode, run && run.cat, word, LEX[word] && LEX[word].pos, studySourceDeck(word)))
   : (a === b || (/[a-z]/i.test(a) && a.toLowerCase() === b.toLowerCase()));
 function onChar(ch) {
   const r = run;
@@ -2676,11 +2771,11 @@ function onChar(ch) {
   let t = r.target;
   if (!t) {
     let best = null;
-    for (const m of r.mobs) if (eq(m.word[0], ch) && (!best || m.x < best.x)) best = m;
+    for (const m of r.mobs) if (eq(m.word[0], ch, m.word) && (!best || m.x < best.x)) best = m;
     if (!best) { miss(null, ch); return; }
     r.target = t = best; t.prog = 0;
   }
-  if (eq(t.word[t.prog], ch)) hit(t); else miss(t, ch);
+  if (eq(t.word[t.prog], ch, t.word)) hit(t); else miss(t, ch);
 }
 function hit(t) {
   const r = run;
@@ -3016,7 +3111,11 @@ function draw() {
     if (m.reward === 'gold') { ctx.strokeStyle = 'rgba(246,189,69,' + (.55 + .35 * Math.sin(t * 6)) + ')'; ctx.lineWidth = 2.5 * SC; ctx.beginPath(); ctx.arc(sx, sy, m.r * SC * 1.35, 0, 6.3); ctx.stroke(); }
     if (m.slowT > 0) { ctx.fillStyle = 'rgba(108,196,255,' + (.12 + m.slowF * .5) + ')'; ctx.strokeStyle = 'rgba(160,220,255,.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, m.r * SC * 1.1, 0, 6.3); ctx.fill(); ctx.stroke(); }
     if (m.elite) { ctx.strokeStyle = 'rgba(246,189,69,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, m.r * SC * 1.25 + Math.sin(t * 5) * 2, 0, 6.3); ctx.stroke(); }
-    if (r.target === m) { ctx.strokeStyle = 'rgba(111,242,197,.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(sx, sy, m.r * SC * 1.35, t * 2, t * 2 + 6.2); ctx.stroke(); ctx.setLineDash([]); }
+    if (r.target === m) {
+      ctx.strokeStyle = 'rgba(111,242,197,.95)'; ctx.lineWidth = 3; ctx.setLineDash([8, 5]);
+      ctx.beginPath(); ctx.arc(sx, sy, m.r * SC * 1.55, t * 2, t * 2 + 6.2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#6ff2c5'; ctx.beginPath(); ctx.moveTo(sx, sy - m.r * SC * 1.85); ctx.lineTo(sx - 7 * SC, sy - m.r * SC * 2.15); ctx.lineTo(sx + 7 * SC, sy - m.r * SC * 2.15); ctx.closePath(); ctx.fill();
+    }
   }
   for (const m of sorted) if (m !== r.target) { const p = pos.get(m); drawLabel(m, p[0], p[1], t); }
   if (r.target && pos.has(r.target)) { const p = pos.get(r.target); drawLabel(r.target, p[0], p[1], t); }
@@ -3070,6 +3169,9 @@ function hud(force) {
   const tot = r.correct + r.wrong; setTxt('hAcc', tot ? String(Math.round(r.correct / tot * 100)) : '100');
   setTxt('hXp', fmtNum(r.xp));
   setTxt('hGly', fmtNum(Math.floor(r.glyphs)));
+  const targetText = r.target ? 'Target: ' + r.target.word + ' · ' + (r.target.word.length - r.target.prog) + ' remaining' : 'Target: none';
+  setTxt('targetHud', targetText);
+  $('#targetHud').classList.toggle('none', !r.target);
   let mid = '';
   if (r.mode === 'waves') mid = 'wave <b>' + Math.max(1, r.wave) + '</b>' + (r.mod ? ' · ' + r.mod : '');
   else if (r.mode === 'timed') mid = 'time <b>' + fmtTime(Math.ceil(r.opt - r.clock)) + '</b>';
@@ -3184,15 +3286,27 @@ function showResults(reason) {
   $('#rTrouble').textContent = tk.length ? 'Trouble keys: ' + tk.map(([k, n]) => k + ' ×' + n).join('   ') : '';
   const nextRun = $('#rNext'), practice = $('#rPractice'), nextText = $('#rNextText');
   if (nextRun && practice && nextText) {
-    let action = 'Try a harder run';
+    let action = 'Play another Quick Run';
+    const S = P.sel;
+    if (!S.mut) S.mut = {};
     if (r.mode === 'study' && r.weakSet.length) {
       action = 'Practice ' + r.weakSet.length + ' weak study item' + (r.weakSet.length === 1 ? '' : 's');
-      P.sel.mode = 'study';
+      S.mode = 'study';
     } else if (acc < 92) {
       action = 'Retry with slower, cleaner pacing';
-      if (curLevel() >= 1) P.sel.diff = P.sel.diff === 'beginner' ? 'beginner' : 'easy';
-    } else if (curLevel() >= 3 && P.sel.diff !== 'hard') {
-      P.sel.diff = 'hard';
+      S.diff = curLevel() >= 1 ? 'easy' : 'beginner';
+    } else if (tk.length) {
+      action = 'Practice the trouble keys';
+      S.mode = 'waves'; S.cat = curLevel() >= 2 ? 'drill' : 'common'; S.diff = 'normal';
+    } else if (r.mode === 'study' && acc >= 95 && wpm >= 40) {
+      action = 'Try a harder topic or Expert';
+      S.mode = 'study'; S.diff = 'arcane';
+    } else if (acc >= 95 && wpm >= 55) {
+      action = 'Try Hard or a challenge modifier';
+      S.diff = 'hard'; S.mut.fog = 1;
+    } else {
+      S.mode = 'waves'; S.cat = 'common'; S.diff = 'normal'; S.opt.waves = 1;
+      for (const k of Object.keys(S.mut)) S.mut[k] = 0;
     }
     nextText.textContent = action + ' based on this session.';
     nextRun.hidden = false;
@@ -3244,6 +3358,7 @@ function showResults(reason) {
     };
   }
   const rw = $('#rWords'); rw.textContent = '';
+  if ($('#rReview')) $('#rReview').hidden = true;
   if (r.found.length) {
     const h = document.createElement('p'); h.className = 'eyebrow'; h.textContent = 'New words · ' + r.found.length + ' (+' + r.discXp + ' xp)'; rw.appendChild(h);
     const ul2 = document.createElement('ul');
@@ -3262,11 +3377,15 @@ function showResults(reason) {
     for (const w of r.weakSet.slice(0, 6)) {
       const e = LEX[w]; if (!e) continue; const li = document.createElement('li'), b = document.createElement('b');
       b.textContent = w; li.append(b, document.createTextNode(' — ' + e.def));
-      if (e.ex) { const x = document.createElement('code'); x.className = 'exb'; x.textContent = (e.where ? e.where + ': ' : '') + e.ex; li.appendChild(x); }
+      const state = P.weak && P.weak[w] ? 'relearning ×' + P.weak[w] : (P.lex[w] && P.lex[w][1] >= 10 ? 'mastered' : 'weak');
+      const st = document.createElement('i'); st.textContent = ' ' + state; li.appendChild(st);
+      if (e.where) li.appendChild(document.createTextNode(' Used in: ' + e.where + '.'));
+      if (e.ex) { const x = document.createElement('code'); x.className = 'exb'; x.textContent = e.ex; li.appendChild(x); }
       ul3.appendChild(li);
     }
     rw.appendChild(ul3);
     if (r.weakSet.length > 6) { const m2 = document.createElement('p'); m2.className = 'note'; m2.textContent = '+' + (r.weakSet.length - 6) + ' more. They will come back more often until you get them right.'; rw.appendChild(m2); }
+    const review = $('#rReview'); if (review) { review.hidden = false; review.onclick = () => { bookQ = r.weakSet[0]; $('#bookSearch').value = bookQ; setScreen('book'); renderEntries(); }; }
   }
   resultsAt = performance.now();
   $('#results').hidden = false;
@@ -3312,10 +3431,24 @@ function setPaused(p) {
 const kb = $('#kb');
 window.addEventListener('keydown', e => {
   const inInput = e.target && e.target.tagName === 'INPUT' && e.target !== kb;
+  if (e.key === 'Escape' && !$('#leaderboardModal').hidden) {
+    e.preventDefault();
+    $('#leaderboardModal').hidden = true;
+    return;
+  }
+  if (e.key === 'Escape' && !$('#tutorialModal').hidden) {
+    e.preventDefault();
+    dismissTutorial();
+    return;
+  }
   if (screen === 'session') { sessKey(e); return; }
   if (screen === 'book' || screen === 'forge') { if (e.key === 'Escape') { e.preventDefault(); setScreen('menu'); } return; }
+  if (screen === 'custom' || screen === 'study' || screen === 'progress' || screen === 'settings') {
+    if (e.key === 'Escape') { e.preventDefault(); setScreen('menu'); }
+    return;
+  }
   if (screen === 'menu') {
-    if (e.key === 'Enter' && !inInput) { e.preventDefault(); startGame(); }
+    if (e.key === 'Enter' && !inInput) { e.preventDefault(); startQuickPlay(); }
     else if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key) && Object.keys(MODES)[+e.key - 1]) { P.sel.mode = Object.keys(MODES)[+e.key - 1]; save(); renderSetup(); }
     else if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); resetArmed = false; setScreen('forge'); }
     else if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); setScreen('book'); }
@@ -4114,8 +4247,8 @@ function renderForge() {
     box.appendChild(d);
   }
 }
-$('#sessBtn').addEventListener('click', () => setScreen('session'));
-$('#forgeBtn').addEventListener('click', () => { resetArmed = false; setScreen('forge'); });
+$('#sessBtn') && $('#sessBtn').addEventListener('click', () => setScreen('session'));
+$('#forgeBtn') && $('#forgeBtn').addEventListener('click', () => { resetArmed = false; setScreen('forge'); });
 $('#forgeBack').addEventListener('click', () => setScreen('menu'));
 $('#forgeReset').addEventListener('click', () => {
   if (!resetArmed) { resetArmed = true; renderForge(); setTimeout(() => { if (resetArmed) { resetArmed = false; if (screen === 'forge') renderForge(); } }, 4000); return; }
@@ -4179,7 +4312,7 @@ function entryEl(w, e, found) {
   ec.append(sp((wordCats[w] || []).map(c => LEXCATS[c].name).join(' · ')));
   d.append(ec); return d;
 }
-$('#bookBtn').addEventListener('click', () => setScreen('book'));
+$('#bookBtn') && $('#bookBtn').addEventListener('click', () => setScreen('book'));
 $('#bookBack').addEventListener('click', () => setScreen('menu'));
 $('#rBook').addEventListener('click', () => { run = null; setScreen('book'); });
 $('#bookSearch').addEventListener('input', e => { bookQ = e.target.value; clearTimeout(bookTimer); bookTimer = setTimeout(renderEntries, 120); });
@@ -4194,19 +4327,45 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 
-applyTheme(); typeMark(); renderMenu(); renderPanel(); initCloud(); renderTip(); renderSave();
+applyTheme(); setupLauncher(); typeMark(); renderMenu(); renderPanel(); renderLauncherLeaderboard(); initCloud(); renderTip(); renderSave(); renderStudyDecks();
 const tutorialKey = 'wordwarden.tutorial.done';
 const tutorialCard = $('#tutorialCard');
 const dismissTutorial = () => {
   if (tutorialCard) tutorialCard.hidden = true;
+  $('#tutorialModal').hidden = true;
   try { localStorage.setItem(tutorialKey, '1'); } catch (e) {}
 };
 let showTutorial = true;
 try { showTutorial = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
 if (tutorialCard) tutorialCard.hidden = !showTutorial;
 $('#tutorialDismiss') && ($('#tutorialDismiss').onclick = dismissTutorial);
-$('#tutorialPlay') && ($('#tutorialPlay').onclick = () => { dismissTutorial(); startGame(); });
-$('#quickPlay') && ($('#quickPlay').onclick = () => startGame());
+$('#tutorialPlay') && ($('#tutorialPlay').onclick = dismissTutorial);
+$('#quickStart').addEventListener('click', () => {
+  startQuickPlay();
+  let show = true; try { show = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
+  if (show) { $('#tutorialModal').hidden = false; tutorialCard.hidden = false; }
+});
+$('#studyRun').addEventListener('click', () => setScreen('study'));
+$('#customRun').addEventListener('click', () => setScreen('custom'));
+$('#studyConfigure').addEventListener('click', configureStudyDeck);
+$('#studyStart').addEventListener('click', startStudyDeck);
+$('#studyBack').addEventListener('click', () => setScreen('menu'));
+$('#customBack').addEventListener('click', () => setScreen('menu'));
+$('#progressBack').addEventListener('click', () => setScreen('menu'));
+$('#settingsBack').addEventListener('click', () => setScreen('menu'));
+$('#navLeaderboard').addEventListener('click', openLeaderboard);
+$('#navProgress').addEventListener('click', () => setScreen('progress'));
+$('#navForge').addEventListener('click', () => { resetArmed = false; setScreen('forge'); });
+$('#navLexicon').addEventListener('click', () => setScreen('book'));
+$('#navSession').addEventListener('click', () => setScreen('session'));
+$('#navSettings').addEventListener('click', () => setScreen('settings'));
+$('#viewLeaderboard').addEventListener('click', openLeaderboard);
+$('#leaderboardClose').addEventListener('click', () => { $('#leaderboardModal').hidden = true; });
+$('#launcherCallsign').addEventListener('input', e => {
+  P.name = e.target.value.replace(/[^\w \-.]/g, '').slice(0, 16); save();
+  $('#callsign').value = P.name;
+});
+$('#launcherCallsign').addEventListener('change', () => pushScore());
 requestAnimationFrame(loop);
-if (location.hash === '#debug') window.__ww = { blocksHtml: blocksHtmlPage, get run() { return run; }, get sRun() { return sRun; }, P, sBuild, blocksText, SAMPLE, DOCS, unzip, readFile, get LEX() { return LEX; }, FEATS, PERKS, MODES, DIFFS, CATS, MUTS, defaults, adminMax, levelFor, mutMax, curLevel, startGame, onChar, fireNova };
+if (location.hash === '#debug') window.__ww = { blocksHtml: blocksHtmlPage, get run() { return run; }, get sRun() { return sRun; }, P, sBuild, blocksText, SAMPLE, DOCS, unzip, readFile, get LEX() { return LEX; }, FEATS, PERKS, MODES, DIFFS, CATS, MUTS, defaults, adminMax, levelFor, mutMax, curLevel, startGame, onChar, fireNova, endRun, showResults };
 })();

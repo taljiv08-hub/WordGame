@@ -134,7 +134,7 @@ export async function generateSessionSummary(session, config, fetchFn = fetch) {
     }
 
     if (provider === 'openai' && config.openaiApiKey) {
-      const res = await fetchWithTimeout(fetchFn, 'https://api.openai.com/v1/chat/completions', {
+      const res = await fetchWithTimeout(fetchFn, 'https://api.openai.com/v1/responses', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -142,13 +142,13 @@ export async function generateSessionSummary(session, config, fetchFn = fetch) {
         },
         body: JSON.stringify({
           model: config.openaiModel,
-          messages: [{ role: 'user', content: prompt }],
-          response_format: { type: 'json_object' }
+          input: prompt,
+          text: { format: { type: 'json_object' } }
         })
       });
       if (!res.ok) throw new Error('OpenAI status ' + res.status);
       const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content || '';
+      const text = data?.output_text || data?.output?.find(part => part?.type === 'message')?.content?.find(part => part?.type === 'output_text')?.text || '';
       return { ...parseAiJson(text, session), provider: `openai:${config.openaiModel}` };
     }
   } catch {

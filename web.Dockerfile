@@ -1,4 +1,6 @@
-FROM nginx:1.27.5-alpine
+FROM nginx:alpine
+
+RUN apk upgrade --no-cache
 
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY src/index.html /usr/share/nginx/html/index.html
