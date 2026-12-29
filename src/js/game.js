@@ -3448,7 +3448,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (screen === 'menu') {
-    if (e.key === 'Enter' && !inInput) { e.preventDefault(); startQuickPlay(); }
+    if (e.key === 'Enter' && !inInput) { e.preventDefault(); beginQuickPlay(); }
     else if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key) && Object.keys(MODES)[+e.key - 1]) { P.sel.mode = Object.keys(MODES)[+e.key - 1]; save(); renderSetup(); }
     else if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); resetArmed = false; setScreen('forge'); }
     else if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); setScreen('book'); }
@@ -4330,21 +4330,30 @@ function loop(ts) {
 applyTheme(); setupLauncher(); typeMark(); renderMenu(); renderPanel(); renderLauncherLeaderboard(); initCloud(); renderTip(); renderSave(); renderStudyDecks();
 const tutorialKey = 'wordwarden.tutorial.done';
 const tutorialCard = $('#tutorialCard');
+let showTutorial = true;
+try { showTutorial = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
 const dismissTutorial = () => {
   if (tutorialCard) tutorialCard.hidden = true;
   $('#tutorialModal').hidden = true;
   try { localStorage.setItem(tutorialKey, '1'); } catch (e) {}
 };
-let showTutorial = true;
-try { showTutorial = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
+const beginQuickPlay = () => {
+  let show = true;
+  try { show = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
+  if (show) {
+    $('#tutorialModal').hidden = false;
+    tutorialCard.hidden = false;
+    return;
+  }
+  startQuickPlay();
+};
 if (tutorialCard) tutorialCard.hidden = !showTutorial;
 $('#tutorialDismiss') && ($('#tutorialDismiss').onclick = dismissTutorial);
-$('#tutorialPlay') && ($('#tutorialPlay').onclick = dismissTutorial);
-$('#quickStart').addEventListener('click', () => {
+$('#tutorialPlay') && ($('#tutorialPlay').onclick = () => {
+  dismissTutorial();
   startQuickPlay();
-  let show = true; try { show = localStorage.getItem(tutorialKey) !== '1'; } catch (e) {}
-  if (show) { $('#tutorialModal').hidden = false; tutorialCard.hidden = false; }
 });
+$('#quickStart').addEventListener('click', beginQuickPlay);
 $('#studyRun').addEventListener('click', () => setScreen('study'));
 $('#customRun').addEventListener('click', () => setScreen('custom'));
 $('#studyConfigure').addEventListener('click', configureStudyDeck);

@@ -24,6 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env && sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password-not-for-production/' .env && sed -i 's/^PLAYER_TOKEN_SECRET=.*/PLAYER_TOKEN_SECRET=ci-only-secret-that-must-not-be-used-outside-ci/' .env && docker compose config -q
+      - run: docker compose pull db
+      - run: docker compose --profile ollama pull ai
+      - run: docker image tag postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 postgres:ci
+      - run: docker image tag ollama/ollama@sha256:e9bc8a42cd42adeb2b53c7d8d0da89044b8f70e4a77980a6cf8093d0f61a96d0 ollama/ollama:ci
       - run: docker compose up --build -d
       - name: Wait for services
         run: |
@@ -39,7 +43,9 @@ jobs:
       - name: Run acceptance E2E test
         run: npm run test:e2e
       - name: Log built image references
-        run: docker compose images --format json
+        run: |
+          docker compose images --format json
+          docker image inspect wordwarden-api:latest wordwarden-web:latest postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6 ollama/ollama@sha256:e9bc8a42cd42adeb2b53c7d8d0da89044b8f70e4a77980a6cf8093d0f61a96d0 --format '{{.Id}} {{json .RepoDigests}}'
       - name: Scan API image
         uses: aquasecurity/trivy-action@0.33.1
         with:
@@ -52,6 +58,22 @@ jobs:
         uses: aquasecurity/trivy-action@0.33.1
         with:
           image-ref: wordwarden-web:latest
+          format: table
+          exit-code: 1
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+      - name: Scan database image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: postgres:ci
+          format: table
+          exit-code: 1
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+      - name: Scan Ollama image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ollama/ollama:ci
           format: table
           exit-code: 1
           ignore-unfixed: true

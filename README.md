@@ -152,10 +152,10 @@ See [docs/course-submission.md](docs/course-submission.md) for a concise course-
 
 | Service | Image | Responsibility |
 | --- | --- | --- |
-| `web` | `nginx:1.27.5-alpine` | Serves static files and proxies `/api/*` to the API. |
-| `api` | `node:22.14-alpine` | Validates requests, signs anonymous identities, serves the leaderboard, stores sessions, fetches Study URLs, and routes AI requests. |
-| `db` | `postgres:16-alpine` | Persists players and session telemetry in a named volume. |
-| `ai` | `ollama/ollama:latest` | Optional local LLM, enabled with the `ollama` Compose profile. |
+| `web` | `nginx@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11` | Serves static files and proxies `/api/*` to the API. |
+| `api` | `node@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400` | Validates requests, signs anonymous identities, serves the leaderboard, stores sessions, fetches Study URLs, and routes AI requests. |
+| `db` | `postgres@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6` | Persists players and session telemetry in a named volume. |
+| `ai` | `ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5` | Optional local LLM, enabled with the `ollama` Compose profile. |
 
 ## AI coach
 
